@@ -348,7 +348,7 @@ const JobIdCell = ({ pipelineRun }: CellProps): ReactNode => {
         style={{
           width: 'fit-content',
           fontWeight: 600,
-          backgroundColor: getPipelineColor(pipelineRun),
+          backgroundColor: getPipelineColor(pipelineRun.pipelineName),
           padding: '0.33rem',
           borderRadius: '4px',
           fontSize: '10px',

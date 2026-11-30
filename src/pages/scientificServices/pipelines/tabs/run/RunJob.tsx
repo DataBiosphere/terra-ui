@@ -1,5 +1,5 @@
-import { ButtonPrimary, Icon, Link, Select, Spinner } from '@terra-ui-packages/components';
-import { isEmpty } from 'lodash';
+import { ButtonPrimary, ButtonSecondary, Icon, Link, Select, Spinner } from '@terra-ui-packages/components';
+import { isEmpty, uniqBy } from 'lodash';
 import React, { ReactNode, useEffect, useState } from 'react';
 import { ClipboardButton } from 'src/components/ClipboardButton';
 import { LabeledCheckbox } from 'src/components/common';
@@ -21,11 +21,13 @@ import {
 import { PipelineFloatInput } from 'src/pages/scientificServices/pipelines/tabs/run/inputs/float/PipelineFloatInput';
 import { PipelineRunDescription } from 'src/pages/scientificServices/pipelines/tabs/run/inputs/PipelineRunDescription';
 import { PipelineStringInput } from 'src/pages/scientificServices/pipelines/tabs/run/inputs/string/PipelineStringInput';
+import { PipelineSelectionCards } from 'src/pages/scientificServices/pipelines/tabs/run/PipelineSelectionCards';
 import { HelpfulTipsWidget } from 'src/pages/scientificServices/pipelines/tabs/run/widgets/HelpfulTipsWidget';
 import { PipelineOutputsWidget } from 'src/pages/scientificServices/pipelines/tabs/run/widgets/PipelineOutputsWidget';
 import { QuotaDetailsWidget } from 'src/pages/scientificServices/pipelines/tabs/run/widgets/QuotaDetailsWidget';
 import { AoUStylizedString } from 'src/pages/scientificServices/pipelines/utils/AoUStylizedString';
 import { isFileLikeType } from 'src/pages/scientificServices/pipelines/utils/file-utils';
+import { getPipelineAccentColor } from 'src/pages/scientificServices/pipelines/utils/pipeline-style-utils';
 import {
   preparePipelineRun,
   startPipelineRun,
@@ -38,7 +40,6 @@ interface RunJobContentProps {
 }
 
 const RunJobContent = ({ pipelines: pipelinesList }: RunJobContentProps) => {
-  const [pipelineVersionOptions, setPipelineVersionOptions] = useState<{ value: Pipeline; label: string }[]>([]);
   const [uploadState, setUploadState] = useState<Record<string, PipelineInputFileUploadState>>({});
   const [preparedJobId, setPreparedJobId] = useState<string>();
 
@@ -58,6 +59,13 @@ const RunJobContent = ({ pipelines: pipelinesList }: RunJobContentProps) => {
   const [agreeToTerms, setAgreeToTerms] = useState<boolean>(false);
 
   const { quota, pipelineDetails, meetsMinimumQuota, isLoading: isLoadingQuota } = useUserQuota(selectedPipeline);
+
+  // Versions available for the currently selected pipeline (API returns latest first)
+  const selectedPipelineVersionOptions = selectedPipeline
+    ? pipelinesList
+        .filter((p) => p.pipelineName === selectedPipeline.pipelineName)
+        .map((pipeline) => ({ value: pipeline, label: `v${pipeline.pipelineVersion}` }))
+    : [];
 
   const resetSelectedUserInputs = () => {
     const newSelectedUserInputs = pipelineInputs.reduce((acc, input) => {
@@ -156,13 +164,6 @@ const RunJobContent = ({ pipelines: pipelinesList }: RunJobContentProps) => {
 
   useEffect(() => {
     if (pipelinesList && pipelinesList.length > 0) {
-      const options = pipelinesList.map((pipeline) => ({
-        value: pipeline,
-        label: `${pipeline.displayName} - v${pipeline.pipelineVersion}`,
-      }));
-
-      setPipelineVersionOptions(options);
-
       // If query params are provided, try to find the matching pipeline
       const { pipelineName, version } = query as { pipelineName?: string; version?: string };
       if (pipelineName) {
@@ -176,12 +177,10 @@ const RunJobContent = ({ pipelines: pipelinesList }: RunJobContentProps) => {
             // Default to the first match (assumed to be the latest version)
             setSelectedPipeline(matchingPipelines[0]);
           }
-          return;
         }
       }
 
-      // Automatically select the most recent pipeline (default behavior)
-      setSelectedPipeline(pipelinesList[0]);
+      // Otherwise, leave nothing selected so the user starts at Step 1
     }
   }, [pipelinesList]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -271,38 +270,87 @@ const RunJobContent = ({ pipelines: pipelinesList }: RunJobContentProps) => {
     });
   };
 
+  const handleSelectPipeline = (pipeline: Pipeline) => {
+    setSelectedPipeline(pipeline);
+    setPipelineInputs([]);
+    setSubmittedJobId(undefined);
+    setAgreeToTerms(false);
+    Nav.updateSearch({ pipelineName: pipeline.pipelineName, version: pipeline.pipelineVersion });
+  };
+
+  const resetToPipelineSelection = () => {
+    setSelectedPipeline(undefined);
+    setPipelineInputs([]);
+    setRunDescription('');
+    setUploadState({});
+    setSubmittedJobId(undefined);
+    setAgreeToTerms(false);
+  };
+
+  const handleBackToPipelineSelection = () => {
+    resetToPipelineSelection();
+    Nav.updateSearch({});
+  };
+
+  // Clicking the "Run Job" tab clears the pipelineName query param; when that happens, return to Step 1.
+  // This only runs when the param itself changes, so selecting a pipeline (which sets the param) doesn't trigger it.
+  const queryPipelineName = (query as { pipelineName?: string }).pipelineName;
+  useEffect(() => {
+    if (!queryPipelineName) {
+      resetToPipelineSelection();
+    }
+  }, [queryPipelineName]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Step 1: choose a pipeline
+  if (!selectedPipeline) {
+    return (
+      <PipelineSelectionCards
+        pipelines={uniqBy(pipelinesList, 'pipelineName')}
+        isLoading={isEmpty(pipelinesList)}
+        onSelect={handleSelectPipeline}
+      />
+    );
+  }
+
+  // Step 2: select version and fill in inputs
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', margin: '1rem 2rem' }}>
       <div style={{ flex: 1, marginRight: '2rem' }}>
+        <ButtonSecondary
+          onClick={handleBackToPipelineSelection}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+        >
+          <Icon icon='arrowLeft' size={14} /> Pipeline selection
+        </ButtonSecondary>
+        <h2 style={{ margin: '0.75rem 0' }}>
+          Configure and run{' '}
+          <span style={{ color: getPipelineAccentColor(selectedPipeline.pipelineName) }}>
+            <AoUStylizedString text={selectedPipeline.displayName} />
+          </span>
+        </h2>
         <h3 style={{ marginBottom: '0.5rem' }}>
           Select a pipeline version <span style={{ color: colors.danger() }}>*</span>
         </h3>
         <div style={{ marginBottom: '2rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <div style={{ width: 400 }}>
+            <div style={{ width: 150 }}>
               <Select
                 aria-label={`selected pipeline ${selectedPipeline?.displayName}`}
-                isDisabled={isEmpty(pipelineVersionOptions)}
+                isDisabled={isEmpty(selectedPipelineVersionOptions)}
                 value={selectedPipeline}
-                options={pipelineVersionOptions}
+                options={selectedPipelineVersionOptions}
                 getOptionLabel={(r) => r.label}
                 onChange={(r) => {
                   if (r === null) {
                     return;
                   }
-                  setSelectedPipeline(r.value);
-                  Nav.updateSearch({ pipelineName: r.value.pipelineName, version: r.value.pipelineVersion });
+                  handleSelectPipeline(r.value);
                 }}
                 menuPortalTarget={getPopupRoot()}
               />
             </div>
-            {isEmpty(pipelineVersionOptions) && <Spinner />}
+            {isEmpty(selectedPipelineVersionOptions) && <Spinner />}
           </div>
-          {selectedPipeline && (
-            <div style={{ width: '400px', marginTop: '0.5rem' }}>
-              <AoUStylizedString text={selectedPipeline.description} />
-            </div>
-          )}
           {meetsMinimumQuota === false && (
             <div
               style={{
