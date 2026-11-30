@@ -8,15 +8,14 @@ import {
   getPipelineCardTint,
 } from 'src/pages/scientificServices/pipelines/utils/pipeline-style-utils';
 
-interface PipelineSelectionCardsProps {
-  /** One entry per distinct pipeline (latest version). */
+interface PipelineSelectionProps {
   pipelines: Pipeline[];
   isLoading?: boolean;
   onSelect: (pipeline: Pipeline) => void;
 }
 
-/** Step 1 of Run Job: pick a pipeline. Nothing is selected by default. */
-export const PipelineSelectionCards = ({ pipelines, isLoading, onSelect }: PipelineSelectionCardsProps) => (
+// Step 1 of Run Job: pick a pipeline
+export const PipelineSelection = ({ pipelines, isLoading, onSelect }: PipelineSelectionProps) => (
   <div style={{ margin: '1rem 2rem' }}>
     <h2 style={{ marginBottom: '0.25rem' }}>Select a pipeline</h2>
     <p style={{ marginTop: 0, color: colors.dark(0.8) }}>
