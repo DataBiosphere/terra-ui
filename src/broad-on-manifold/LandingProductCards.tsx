@@ -12,7 +12,6 @@ const captureLandingEvent = (event: MetricsEventName) => () =>
   void Metrics().captureEvent(event, { source: 'landingPage' });
 
 const terraSupportUrl = 'https://support.terra.bio/hc/en-us';
-const manifoldSupportUrl = 'https://support.manifold.ai/hc/en-us';
 
 /**
  * The landing page's doc links for Broad users who see the product cards: Terra's support link moves into the Terra
@@ -73,14 +72,11 @@ export const LandingProductCards = (props: LandingProductCardsProps): ReactNode 
               href: Nav.getLink('broad-on-manifold'),
               onClick: captureLandingEvent(Events.broadOnManifoldViewProjects),
             }}
-            links={[
-              { label: 'View Support Documentation', href: manifoldSupportUrl, external: true },
-              { label: 'Learn more about Manifold', href: 'https://www.manifold.ai', external: true },
-            ]}
+            links={[{ label: 'Learn more about Manifold', href: 'https://www.manifold.ai', external: true }]}
             prerequisite={{
               text: "You'll need a Broad cost object to start a project.",
               link: {
-                label: 'Request a cost object',
+                label: 'Request Cost Object Approval',
                 href: broadCostObjectRequestUrl,
                 external: true,
                 onClick: captureLandingEvent(Events.broadOnManifoldRequestCostObject),
