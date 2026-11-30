@@ -140,10 +140,13 @@ describe('LandingProductCards', () => {
     const viewProjects = manifoldCard.getByRole('link', { name: 'View Manifold projects' });
     expect(viewProjects).toHaveAttribute('href', '#broad-on-manifold');
     expect(manifoldCard.getByText("You'll need a Broad cost object to start a project.")).toBeInTheDocument();
-    expect(manifoldCard.getByRole('link', { name: 'Request a cost object' })).toHaveAttribute('target', '_blank');
-    expect(manifoldCard.getByRole('link', { name: 'View Support Documentation' })).toHaveAttribute(
-      'href',
-      'https://support.manifold.ai/hc/en-us'
+    expect(manifoldCard.getByRole('link', { name: 'Request Cost Object Approval' })).toHaveAttribute(
+      'target',
+      '_blank'
+    );
+    expect(manifoldCard.queryByRole('link', { name: 'View Support Documentation' })).not.toBeInTheDocument();
+    expect(manifoldCard.getAllByRole('link').map((link) => link.getAttribute('href') ?? '')).not.toContainEqual(
+      expect.stringContaining('support.manifold.ai')
     );
     expect(manifoldCard.getByRole('link', { name: 'Learn more about Manifold' })).toHaveAttribute('target', '_blank');
     expect(screen.queryByText(/@manifold\.ai/)).not.toBeInTheDocument();
@@ -223,7 +226,7 @@ describe('Broad on Manifold handoff page', () => {
     const signIn = screen.getByRole('link', { name: 'Sign in to Broad on Manifold' });
     expect(signIn).toHaveAttribute('href', `${stageUrl}/nova/projects`);
     expect(signIn).not.toHaveAttribute('target');
-    expect(screen.getByRole('link', { name: 'Request a cost object' })).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('link', { name: 'Request Cost Object Approval' })).toHaveAttribute('target', '_blank');
     expect(screen.queryByText(/@manifold\.ai/)).not.toBeInTheDocument();
 
     // jsdom can't navigate to another origin

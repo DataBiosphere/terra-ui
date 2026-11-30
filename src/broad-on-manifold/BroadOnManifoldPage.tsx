@@ -55,7 +55,7 @@ const BroadOnManifoldPage = (): ReactNode => {
             }
             style={buttonStyle}
           >
-            Request a cost object
+            Request Cost Object Approval
           </ButtonOutline>
         </div>
         <p style={{ fontSize: 14, lineHeight: 1.6, marginTop: '2rem' }}>
