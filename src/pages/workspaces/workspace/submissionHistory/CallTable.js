@@ -329,14 +329,23 @@ const CallTable = ({
                 if (rowKind === 'scatter') {
                   const isExpanded = _.includes(taskName, expandedScatters);
                   const shardCount = _.size(_.uniqBy('shardIndex', shards));
-                  // The whole name toggles the shards, not just the arrow
+                  // The whole cell toggles the shards, not just the arrow: it fills the cell's height, and its negative
+                  // margin and matching padding cover the cell's 1rem side padding
                   return h(
                     Clickable,
                     {
                       'aria-label': `${isExpanded ? 'Collapse' : 'Expand'} ${callDisplayName(taskName)} shards`,
                       'aria-expanded': isExpanded,
                       onClick: () => setExpandedScatters(_.xor([taskName])),
-                      style: { display: 'flex', alignItems: 'center', minWidth: 0 },
+                      style: {
+                        display: 'flex',
+                        alignItems: 'center',
+                        alignSelf: 'stretch',
+                        flex: 1,
+                        minWidth: 0,
+                        margin: '0 -1rem',
+                        padding: '0 1rem',
+                      },
                     },
                     [
                       div({ style: { display: 'flex', width: expanderWidth, flexShrink: 0, color: colors.accent() } }, [
