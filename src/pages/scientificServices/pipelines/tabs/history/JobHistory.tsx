@@ -19,7 +19,7 @@ import { FilterValues, TableFilters } from 'src/pages/scientificServices/pipelin
 import { ViewErrorModal } from 'src/pages/scientificServices/pipelines/tabs/history/modals/ViewErrorModal';
 import { ViewOutputsModal } from 'src/pages/scientificServices/pipelines/tabs/history/modals/ViewOutputsModal';
 import {
-  getPipelineColor,
+  getPipelineJobHistoryColor,
   getPipelineStatusColor,
 } from 'src/pages/scientificServices/pipelines/utils/pipeline-style-utils';
 
@@ -348,7 +348,7 @@ const JobIdCell = ({ pipelineRun }: CellProps): ReactNode => {
         style={{
           width: 'fit-content',
           fontWeight: 600,
-          backgroundColor: getPipelineColor(pipelineRun.pipelineName),
+          backgroundColor: getPipelineJobHistoryColor(pipelineRun.pipelineName),
           padding: '0.33rem',
           borderRadius: '4px',
           fontSize: '10px',

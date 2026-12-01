@@ -24,7 +24,7 @@ import { PipelineOutputsWidget } from 'src/pages/scientificServices/pipelines/ta
 import { QuotaDetailsWidget } from 'src/pages/scientificServices/pipelines/tabs/run/widgets/QuotaDetailsWidget';
 import { AoUStylizedString } from 'src/pages/scientificServices/pipelines/utils/AoUStylizedString';
 import { isFileLikeType } from 'src/pages/scientificServices/pipelines/utils/file-utils';
-import { getPipelineAccentColor } from 'src/pages/scientificServices/pipelines/utils/pipeline-style-utils';
+import { getPipelineColor } from 'src/pages/scientificServices/pipelines/utils/pipeline-style-utils';
 import {
   preparePipelineRun,
   startPipelineRun,
@@ -259,7 +259,7 @@ export const PipelineConfigurationForm = ({
         </ButtonSecondary>
         <h2 style={{ margin: '0.75rem 0' }}>
           Configure and run{' '}
-          <span style={{ color: getPipelineAccentColor(selectedPipeline.pipelineName) }}>
+          <span style={{ color: getPipelineColor(selectedPipeline.pipelineName) }}>
             <AoUStylizedString text={selectedPipeline.displayName} />
           </span>
         </h2>

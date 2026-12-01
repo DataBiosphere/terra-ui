@@ -1,6 +1,6 @@
 import { Icon } from '@terra-ui-packages/components';
 import React, { ReactNode } from 'react';
-import { Pipeline, PipelineRunStatus } from 'src/libs/ajax/teaspoons/teaspoons-models';
+import { PipelineRunStatus } from 'src/libs/ajax/teaspoons/teaspoons-models';
 import colors from 'src/libs/colors';
 
 export const getPipelineStatusColor = (status: PipelineRunStatus): string => {
@@ -31,21 +31,22 @@ export const getPipelineStatusIcon = (status: PipelineRunStatus | string, size =
   }
 };
 
+// The pipeline's color at full strength
 export const getPipelineColor = (pipelineName: string): string => {
   switch (pipelineName) {
     case 'array_imputation':
-      return '#4D72AA4D';
+      return '#4D72AA';
     case 'low_pass_imputation':
-      return '#AA4D8B4D';
+      return '#AA4D8B';
     case 'sv_imputation':
-      return '#C1683A4D';
+      return '#C1683A';
     default:
-      return '#8FBC8A4D';
+      return '#8FBC8A';
   }
 };
 
-// Returns the pipeline's color at full strength (getPipelineColor includes a translucent alpha channel)
-export const getPipelineAccentColor = (pipelineName: string): string => getPipelineColor(pipelineName).slice(0, 7);
+// Translucent version of the pipeline's color, used for the Job History page
+export const getPipelineJobHistoryColor = (pipelineName: string): string => `${getPipelineColor(pipelineName)}4D`;
 
-// Same hue as the Job History color, but at lower opacity (over white) so the cards look hazy rather than saturated.
-export const getPipelineCardTint = (pipeline: Pipeline): string => `${getPipelineAccentColor(pipeline.pipelineName)}20`;
+// Same hue as the Job History color, but at lower opacity (over white) so the cards look hazy rather than saturated
+export const getPipelineCardTint = (pipelineName: string): string => `${getPipelineColor(pipelineName)}20`;

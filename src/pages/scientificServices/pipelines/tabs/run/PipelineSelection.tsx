@@ -4,8 +4,8 @@ import { Pipeline } from 'src/libs/ajax/teaspoons/teaspoons-models';
 import colors from 'src/libs/colors';
 import { AoUStylizedString } from 'src/pages/scientificServices/pipelines/utils/AoUStylizedString';
 import {
-  getPipelineAccentColor,
   getPipelineCardTint,
+  getPipelineColor,
 } from 'src/pages/scientificServices/pipelines/utils/pipeline-style-utils';
 
 interface PipelineSelectionProps {
@@ -42,13 +42,15 @@ export const PipelineSelection = ({ pipelines, isLoading, onSelect }: PipelineSe
               borderRadius: 8,
               border: '1px solid #d6d9dc',
               backgroundColor: '#fff',
-              backgroundImage: `linear-gradient(${getPipelineCardTint(pipeline)}, ${getPipelineCardTint(pipeline)})`,
+              backgroundImage: `linear-gradient(${getPipelineCardTint(pipeline.pipelineName)}, ${getPipelineCardTint(
+                pipeline.pipelineName
+              )})`,
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'flex-start',
               textAlign: 'left',
             }}
-            hover={{ border: `1px solid ${getPipelineAccentColor(pipeline.pipelineName)}` }}
+            hover={{ border: `1px solid ${getPipelineColor(pipeline.pipelineName)}` }}
           >
             {/* Reserve two lines for the title so descriptions line up across cards, whether the name wraps or not. */}
             <div style={{ fontSize: '1.1rem', fontWeight: 600, lineHeight: 1.3, minHeight: '2.6em' }}>
