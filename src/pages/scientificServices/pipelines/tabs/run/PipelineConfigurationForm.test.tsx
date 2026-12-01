@@ -88,8 +88,7 @@ describe('PipelineConfigurationForm Component', () => {
   const mockOnSelectPipeline = jest.fn();
   const mockOnBack = jest.fn();
 
-  // renders Step 2 of Run Job for the given pipeline. All versions of all pipelines are passed in `pipelines`
-  const renderForm = (props: Partial<React.ComponentProps<typeof PipelineConfigurationForm>> = {}) =>
+  const renderForm = async (props: Partial<React.ComponentProps<typeof PipelineConfigurationForm>> = {}) => {
     render(
       <PipelineConfigurationForm
         pipelines={[mockPipeline]}
@@ -99,6 +98,8 @@ describe('PipelineConfigurationForm Component', () => {
         {...props}
       />
     );
+    await screen.findByText('Submit');
+  };
 
   const mockTeaspoonsContract = partial<TeaspoonsContract>({
     getPipelineDetails: jest.fn().mockResolvedValue(mockPipelineWithDetails('array_imputation')),
@@ -127,11 +128,7 @@ describe('PipelineConfigurationForm Component', () => {
   });
 
   it('renders the form with expected elements', async () => {
-    renderForm();
-
-    await waitFor(() => {
-      expect(screen.getByText('Submit')).toBeInTheDocument();
-    });
+    await renderForm();
 
     // Check for main headings and form elements
     expect(screen.getByText('Select a pipeline version')).toBeInTheDocument();
@@ -144,15 +141,15 @@ describe('PipelineConfigurationForm Component', () => {
     expect(screen.getByText(/I have read and agree to /)).toBeInTheDocument();
   });
 
-  it('shows the selected pipeline name in the heading', () => {
-    renderForm();
+  it('shows the selected pipeline name in the heading', async () => {
+    await renderForm();
 
     expect(screen.getByText(/Configure and run/)).toBeInTheDocument();
     expect(screen.getByText('Array Imputation')).toBeInTheDocument();
   });
 
   it('loads pipeline details for the selected pipeline version', async () => {
-    renderForm();
+    await renderForm();
 
     await waitFor(() => {
       expect(mockTeaspoonsContract.getPipelineDetails).toHaveBeenCalledWith('array_imputation', 1);
@@ -161,7 +158,7 @@ describe('PipelineConfigurationForm Component', () => {
 
   it('calls onBack when the back button is clicked', async () => {
     const user = userEvent.setup();
-    renderForm();
+    await renderForm();
 
     await user.click(screen.getByRole('button', { name: /Pipeline selection/ }));
 
@@ -177,8 +174,8 @@ describe('PipelineConfigurationForm Component', () => {
       description: 'Test pipeline for low pass imputation',
     };
 
-    it('shows only the version number as the selected value', () => {
-      renderForm();
+    it('shows only the version number as the selected value', async () => {
+      await renderForm();
 
       expect(screen.getByText('v1')).toBeInTheDocument();
       expect(screen.queryByText('Array Imputation - v1')).not.toBeInTheDocument();
@@ -186,7 +183,10 @@ describe('PipelineConfigurationForm Component', () => {
 
     it('lists only the versions of the selected pipeline', async () => {
       const user = userEvent.setup();
-      renderForm({ pipelines: [pipelineV2, mockPipeline, otherPipeline], selectedPipeline: pipelineV2 });
+      await renderForm({
+        pipelines: [pipelineV2, mockPipeline, otherPipeline],
+        selectedPipeline: pipelineV2,
+      });
 
       await user.click(screen.getByLabelText(/selected pipeline/i));
 
@@ -197,7 +197,7 @@ describe('PipelineConfigurationForm Component', () => {
 
     it('calls onSelectPipeline when a different version is chosen', async () => {
       const user = userEvent.setup();
-      renderForm({ pipelines: [pipelineV2, mockPipeline], selectedPipeline: pipelineV2 });
+      await renderForm({ pipelines: [pipelineV2, mockPipeline], selectedPipeline: pipelineV2 });
 
       await user.click(screen.getByLabelText(/selected pipeline/i));
       await user.click(screen.getByText('v1'));
@@ -208,12 +208,7 @@ describe('PipelineConfigurationForm Component', () => {
 
   it('allows user to select a pipeline and enter form data', async () => {
     const user = userEvent.setup();
-    renderForm();
-
-    // Wait for submit button to appear, indicating page has loaded
-    await waitFor(() => {
-      expect(screen.getByText('Submit')).toBeInTheDocument();
-    });
+    await renderForm();
 
     // Enter output file prefix
     const outputPrefixInput = screen.getByLabelText('output basename text input');
@@ -244,12 +239,7 @@ describe('PipelineConfigurationForm Component', () => {
   });
 
   it('handles VCF file selection and triggers upload process', async () => {
-    renderForm();
-
-    // Wait for submit button to appear, indicating page has loaded
-    await waitFor(() => {
-      expect(screen.getByText('Submit')).toBeInTheDocument();
-    });
+    await renderForm();
 
     // clicks the Upload File button for local uploads
     const vcfFileSection = screen.getByText('Select a multi-sample VCF file').closest('div');
@@ -267,12 +257,7 @@ describe('PipelineConfigurationForm Component', () => {
   // The test just verifies the manifest file input exists and can be interacted with
   // Full integration testing would require more complex Select component mocking
   it('handles manifest file selection and triggers upload process', async () => {
-    renderForm();
-
-    // Wait for submit button to appear, indicating page has loaded
-    await waitFor(() => {
-      expect(screen.getByText('Submit')).toBeInTheDocument();
-    });
+    await renderForm();
 
     // clicks the Upload File button for local uploads
     const manifestFileSection = screen.getByText('Select a manifest file').closest('div');
@@ -285,12 +270,7 @@ describe('PipelineConfigurationForm Component', () => {
   });
 
   it('validates required fields before allowing submission', async () => {
-    renderForm();
-
-    // Wait for submit button to appear
-    await waitFor(() => {
-      expect(screen.getByText('Submit')).toBeInTheDocument();
-    });
+    await renderForm();
 
     await waitFor(() => {
       expect(mockTeaspoonsContract.getPipelineDetails).toHaveBeenCalledWith('array_imputation', 1);
@@ -327,12 +307,7 @@ describe('PipelineConfigurationForm Component', () => {
 
   it('disables the submit button if multiSampleVCF cloud file is selected without sharing confirmation', async () => {
     const user = userEvent.setup();
-    renderForm();
-
-    // Wait for submit button to appear
-    await waitFor(() => {
-      expect(screen.getByText('Submit')).toBeInTheDocument();
-    });
+    await renderForm();
 
     await waitFor(() => {
       expect(mockTeaspoonsContract.getPipelineDetails).toHaveBeenCalledWith('array_imputation', 1);
@@ -378,12 +353,7 @@ describe('PipelineConfigurationForm Component', () => {
 
   it('disables the submit button if manifest cloud file is selected without sharing confirmation', async () => {
     const user = userEvent.setup();
-    renderForm();
-
-    // Wait for submit button to appear
-    await waitFor(() => {
-      expect(screen.getByText('Submit')).toBeInTheDocument();
-    });
+    await renderForm();
 
     await waitFor(() => {
       expect(mockTeaspoonsContract.getPipelineDetails).toHaveBeenCalledWith('array_imputation', 1);
@@ -428,12 +398,7 @@ describe('PipelineConfigurationForm Component', () => {
   });
 
   it('disables the submit button if an invalid file type is selected for multi-sample VCF', async () => {
-    renderForm();
-
-    // Wait for submit button to appear, indicating page has loaded
-    await waitFor(() => {
-      expect(screen.getByText('Submit')).toBeInTheDocument();
-    });
+    await renderForm();
 
     await waitFor(() => {
       expect(mockTeaspoonsContract.getPipelineDetails).toHaveBeenCalledWith('array_imputation', 1);
@@ -455,12 +420,7 @@ describe('PipelineConfigurationForm Component', () => {
   });
 
   it('disables the submit button if an invalid file type is selected for manifest file', async () => {
-    renderForm();
-
-    // Wait for submit button to appear, indicating page has loaded
-    await waitFor(() => {
-      expect(screen.getByText('Submit')).toBeInTheDocument();
-    });
+    await renderForm();
 
     await waitFor(() => {
       expect(mockTeaspoonsContract.getPipelineDetails).toHaveBeenCalledWith('array_imputation', 1);
@@ -493,12 +453,7 @@ describe('PipelineConfigurationForm Component', () => {
     });
 
     const user = userEvent.setup();
-    renderForm();
-
-    // Wait for submit button to appear, indicating page has loaded
-    await waitFor(() => {
-      expect(screen.getByText('Submit')).toBeInTheDocument();
-    });
+    await renderForm();
 
     // confirm that the optional input field is rendered
     expect(screen.getByLabelText('minimum imputation quality for inclusion float input')).toBeInTheDocument();
@@ -538,11 +493,7 @@ describe('PipelineConfigurationForm Component', () => {
     asMockedFn(preparePipelineRun).mockRejectedValue(mockError);
 
     const user = userEvent.setup();
-    renderForm();
-
-    await waitFor(() => {
-      expect(screen.getByText('Submit')).toBeInTheDocument();
-    });
+    await renderForm();
 
     // Fill in required fields
     const outputPrefixInput = screen.getByLabelText('output basename text input');
@@ -579,11 +530,7 @@ describe('PipelineConfigurationForm Component', () => {
     asMockedFn(uploadPipelineFiles).mockRejectedValue(mockError);
 
     const user = userEvent.setup();
-    renderForm();
-
-    await waitFor(() => {
-      expect(screen.getByText('Submit')).toBeInTheDocument();
-    });
+    await renderForm();
 
     // Fill in required fields
     const outputPrefixInput = screen.getByLabelText('output basename text input');
@@ -622,11 +569,7 @@ describe('PipelineConfigurationForm Component', () => {
     asMockedFn(startPipelineRun).mockRejectedValue(mockError);
 
     const user = userEvent.setup();
-    renderForm();
-
-    await waitFor(() => {
-      expect(screen.getByText('Submit')).toBeInTheDocument();
-    });
+    await renderForm();
 
     // Fill in required fields
     const outputPrefixInput = screen.getByLabelText('output basename text input');
@@ -662,11 +605,7 @@ describe('PipelineConfigurationForm Component', () => {
     asMockedFn(startPipelineRun).mockResolvedValue('mock-job-id');
 
     const user = userEvent.setup();
-    renderForm();
-
-    await waitFor(() => {
-      expect(screen.getByText('Submit')).toBeInTheDocument();
-    });
+    await renderForm();
 
     // Fill in required fields
     const outputPrefixInput = screen.getByLabelText('output basename text input');
@@ -709,11 +648,7 @@ describe('PipelineConfigurationForm Component', () => {
   });
 
   it('displays Terms of Service link that opens in a new tab', async () => {
-    renderForm();
-
-    await waitFor(() => {
-      expect(screen.getByText('Submit')).toBeInTheDocument();
-    });
+    await renderForm();
 
     // Find the ToS link
     const tosLink = screen.getByText('Data Science Services Terms of Service and Acceptable Use Policy');
@@ -742,14 +677,10 @@ describe('PipelineConfigurationForm Component', () => {
 
     asMockedFn(mockTeaspoonsContract.getQuotaForPipeline).mockResolvedValue(insufficientQuotaDetails);
 
-    renderForm();
+    await renderForm();
 
     await waitFor(() => {
       expect(mockTeaspoonsContract.getPipelineDetails).toHaveBeenCalledWith('array_imputation', 1);
-    });
-
-    await waitFor(() => {
-      expect(screen.getByText('Submit')).toBeInTheDocument();
     });
 
     expect(screen.getByText('Submit')).toHaveAttribute('aria-disabled', 'true');
@@ -788,11 +719,7 @@ describe('PipelineConfigurationForm Component', () => {
 
     asMockedFn(mockTeaspoonsContract.getQuotaForPipeline).mockResolvedValue(insufficientQuotaDetails);
 
-    renderForm();
-
-    await waitFor(() => {
-      expect(screen.getByText('Submit')).toBeInTheDocument();
-    });
+    await renderForm();
 
     // Verify the warning message is displayed
     expect(screen.getByText(/You do not have enough quota remaining to run this pipeline/)).toBeInTheDocument();
