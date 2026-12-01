@@ -1,4 +1,4 @@
-import { IconId } from '@terra-ui-packages/components';
+import { ClickableProps, IconId } from '@terra-ui-packages/components';
 import _ from 'lodash/fp';
 import { Fragment, ReactElement, useState } from 'react';
 import { Component, div, h, hr, img, span } from 'react-hyperscript-helpers';
@@ -388,7 +388,7 @@ export const CloudEnvironmentModal = ({
     return runtime ? false : !canCompute || busy || getIsRuntimeBusy(currentRuntime!);
   };
 
-  const getToolLaunchClickableProps = (toolLabel: ToolLabel, cloudProvider: CloudProvider) => {
+  const getToolLaunchClickableProps = (toolLabel: ToolLabel, cloudProvider: CloudProvider): ClickableProps => {
     const app = isAppToolLabel(toolLabel) && currentApp(toolLabel);
     const doesCloudEnvForToolExist = currentRuntimeTool === toolLabel || app;
     // TODO what does leoCookieReady do? Found it in the galaxy app launch code, is it needed here?
@@ -441,14 +441,14 @@ export const CloudEnvironmentModal = ({
       ),
     };
 
-    return Utils.switchCase(
+    return Utils.switchCase<ToolLabel, ClickableProps>(
       toolLabel,
       [
         appToolLabels.GALAXY,
         () => {
           return {
             ...baseProps,
-            href: app && app?.proxyUrls?.galaxy,
+            href: app ? app.proxyUrls?.galaxy : undefined,
             onClick: () => {
               onDismiss();
               Metrics(signal).captureEvent(Events.applicationLaunch, { app: 'Galaxy' });
@@ -462,12 +462,7 @@ export const CloudEnvironmentModal = ({
         () => {
           return {
             ...baseProps,
-            ...cromwellLinkProps({
-              cloudProvider,
-              namespace,
-              app,
-              name,
-            }),
+            ...cromwellLinkProps({ namespace, name }),
             onClick: () => {
               onDismiss();
               Metrics(signal).captureEvent(Events.applicationLaunch, { app: appTools.CROMWELL.label });
@@ -582,7 +577,6 @@ export const CloudEnvironmentModal = ({
       [runtimeToolLabels.Jupyter, () => renderComputeModal(runtimeToolLabels.Jupyter)],
       [runtimeToolLabels.RStudio, () => renderComputeModal(runtimeToolLabels.RStudio)],
       [appToolLabels.GALAXY, () => renderAppModal(GalaxyModalBase, appToolLabels.GALAXY)],
-      [appToolLabels.CROMWELL, () => renderAppModal(CromwellModalBase, appToolLabels.CROMWELL)],
       [Utils.DEFAULT, renderDefaultPage]
     );
 

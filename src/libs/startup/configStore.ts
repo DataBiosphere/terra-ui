@@ -16,7 +16,6 @@ export type AppConfigSettings = typeof import('src/../public/config.json') & {
   workspaceId?: string;
   googleClientId?: string;
   isAxeEnabled?: boolean;
-  isCromwellAppVisible?: boolean;
   /** Base URL of the Broad on Manifold instance; set only where its entry points should show */
   broadOnManifoldUrl?: string;
 };

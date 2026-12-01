@@ -224,33 +224,12 @@ jest.mock('src/libs/nav', () => ({
 }));
 
 describe('cromwellLinkProps', () => {
-  const app = {
-    proxyUrls: {
-      'cbas-ui': 'http://cbas-ui.mock',
-      'cromwell-service': 'http://cromwell-service.mock',
-    },
-  };
   const namespace = 'mock-namespace';
   const name = 'mock-workspace-name';
 
-  it('props for Azure', () => {
-    expect(
-      cromwellLinkProps({
-        cloudProvider: cloudProviderTypes.AZURE,
-        namespace,
-        name,
-        app,
-      })
-    ).toEqual({
+  it('links to the workflows app page', () => {
+    expect(cromwellLinkProps({ namespace, name })).toEqual({
       href: `#workspaces/${namespace}/${name}/workflows-app`,
-    });
-  });
-
-  it('props for GCP', () => {
-    expect(cromwellLinkProps({ cloudProvider: cloudProviderTypes.GCP, namespace, name, app })).toEqual({
-      href: 'http://cromwell-service.mock',
-      rel: 'noopener',
-      target: '_blank',
     });
   });
 });

@@ -268,6 +268,15 @@ describe('AnalysisModal', () => {
     expect(screen.queryAllByText('You already have a Galaxy environment').length).toBeGreaterThanOrEqual(2);
   });
 
+  it('GCP - Does not render Cromwell', () => {
+    // Act
+    render(h(AnalysisModal, defaultGcpModalProps));
+
+    // Assert
+    screen.getByAltText('Create new Galaxy app');
+    expect(screen.queryByAltText('Create new Cromwell app')).not.toBeInTheDocument();
+  });
+
   it('Azure - Renders correctly by default', () => {
     // Act
     render(h(AnalysisModal, defaultAzureModalProps));
