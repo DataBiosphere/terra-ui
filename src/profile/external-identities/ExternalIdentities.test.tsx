@@ -61,7 +61,7 @@ describe('ExternalIdentities', () => {
     asMockedFn(getConfig).mockReturnValue(
       partial<AppConfigSettings>({
         externalCreds: partial<AppConfigSettings['externalCreds']>({
-          providers: ['ras', 'fence', 'dcf-fence', 'kids-first', 'sage'],
+          providers: ['ras', 'fence', 'dcf-fence', 'sage'],
         }),
       })
     );
@@ -74,7 +74,6 @@ describe('ExternalIdentities', () => {
       'NIH Researcher Auth Service (RAS)',
       'NHLBI BioData Catalyst Framework Services',
       'NCI CRDC Framework Services',
-      'Kids First DRC Framework Services',
       'Sage Bionetworks',
     ]);
   });
