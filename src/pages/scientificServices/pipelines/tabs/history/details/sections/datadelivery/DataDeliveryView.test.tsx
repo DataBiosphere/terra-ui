@@ -14,9 +14,8 @@ jest.mock('./useDeliveryPolling');
 
 const mockJobId = 'test-job-id';
 const validGcsPath = 'gs://my-bucket/output/path';
-const oneYearInMilliseconds = 365 * 24 * 60 * 60 * 1000;
-const pastExpirationDate = new Date(Date.now() - oneYearInMilliseconds).toISOString();
-const futureExpirationDate = new Date(Date.now() + oneYearInMilliseconds).toISOString();
+const pastExpirationDate = '2026-03-01T12:00:00.000Z';
+const futureExpirationDate = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
 
 const makePipelineRunResponse = (
   outputs: Record<string, PipelineOutputValue | PipelineOutputValue[]> = {},
