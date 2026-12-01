@@ -66,9 +66,13 @@ export const groupScatters = (calls, expandedScatters) => {
   }, calls);
 };
 
-// One status line per distinct status, most urgent first, e.g. "1 Failed" then "3 Succeeded"
+// One status line per distinct status, most urgent first, e.g. "1 Failed" then "3 Succeeded".
+// Only each shard's latest attempt counts, so a retried shard that then succeeded counts as succeeded.
+// Relies on groupScatters ordering each shard's attempts oldest to newest.
 export const scatterStatusCounts = (shards) =>
   _.flow(
+    _.groupBy('shardIndex'),
+    _.map(_.last),
     _.groupBy(({ statusObj }) => statusObj.id),
     _.map((group) => ({ statusObj: group[0].statusObj, count: group.length })),
     _.sortBy(({ statusObj }) => {

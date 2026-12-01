@@ -91,6 +91,16 @@ describe('scatterStatusCounts', () => {
       ['succeeded', 2],
     ]);
   });
+
+  it("counts only each shard's latest attempt", () => {
+    // Attempts oldest to newest, as groupScatters orders them
+    const shards = [
+      callRow('Wf.S', { shardIndex: 0, attempt: 1, executionStatus: 'RetryableFailure' }),
+      callRow('Wf.S', { shardIndex: 0, attempt: 2, executionStatus: 'Done' }),
+      callRow('Wf.S', { shardIndex: 1, attempt: 1, executionStatus: 'Done' }),
+    ];
+    expect(_.map(({ statusObj, count }) => [statusObj.id, count], scatterStatusCounts(shards))).toEqual([['succeeded', 2]]);
+  });
 });
 
 describe('CallTable scatter rows', () => {
