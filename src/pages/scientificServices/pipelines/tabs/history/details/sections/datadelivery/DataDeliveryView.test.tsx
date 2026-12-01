@@ -15,7 +15,6 @@ jest.mock('./useDeliveryPolling');
 const mockJobId = 'test-job-id';
 const validGcsPath = 'gs://my-bucket/output/path';
 const pastExpirationDate = '2026-03-01T12:00:00.000Z';
-// Relative to now, so the date can't pass and break the test, as a fixed date did on 2026-12-01.
 const futureExpirationDate = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
 
 const makePipelineRunResponse = (
