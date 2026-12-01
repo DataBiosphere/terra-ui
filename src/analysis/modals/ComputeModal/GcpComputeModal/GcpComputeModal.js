@@ -49,7 +49,7 @@ import {
   getValidGpuTypesForZone,
   isAutopauseEnabled,
 } from 'src/analysis/utils/runtime-utils';
-import { getToolLabelFromCloudEnv, runtimeToolLabels, terraMaintainedRStudioImageIds } from 'src/analysis/utils/tool-utils';
+import { getToolLabelFromCloudEnv, runtimeToolLabels } from 'src/analysis/utils/tool-utils';
 import { ClipboardButton } from 'src/components/ClipboardButton';
 import { ButtonOutline, ButtonPrimary, IdContainer, LabeledCheckbox, Link, Select, spinnerOverlay } from 'src/components/common';
 import { icon } from 'src/components/icons';
@@ -621,9 +621,7 @@ export const GcpComputeModalBase = ({
 
   const makeImageInfo = (style) => {
     const hasSelectedImage = selectedImage || isCustomSelectedImage;
-    // Only Terra-maintained images have a changelog in terra-docker.
-    const isCommunityRStudio = selectedImage?.isRStudio && !terraMaintainedRStudioImageIds.includes(selectedImage?.id);
-    const shouldDisable = !hasSelectedImage || selectedImage?.isCommunity || isCommunityRStudio;
+    const shouldDisable = !hasSelectedImage || selectedImage?.isCommunity || selectedImage?.isRStudio;
     const changelogUrl = hasSelectedImage
       ? `https://github.com/DataBiosphere/terra-docker/blob/master/${_.replace('_legacy', '', selectedImage?.id)}/CHANGELOG.md`
       : '';

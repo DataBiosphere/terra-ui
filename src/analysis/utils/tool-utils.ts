@@ -87,18 +87,13 @@ export const terraSupportedRuntimeImageIds: string[] = [
   'terra-jupyter-hail',
   'terra-jupyter-python',
   'terra-jupyter-gatk',
-  'terra-jupyter',
   'RStudio',
-  'terra-rstudio',
 ];
-
-// RStudio images that Terra maintains. Other RStudio images are community-maintained.
-export const terraMaintainedRStudioImageIds: string[] = ['terra-rstudio'];
 
 const RStudio: RuntimeTool = {
   label: runtimeToolLabels.RStudio,
   ext: ['Rmd', 'R'] as FileExtension[],
-  imageIds: ['RStudio', 'LegacyRStudio', 'terra-rstudio'],
+  imageIds: ['RStudio', 'LegacyRStudio'],
   defaultImageId: 'RStudio',
   defaultExt: 'Rmd' as FileExtension,
 };
@@ -114,7 +109,6 @@ const Jupyter: RuntimeTool = {
     'terra-jupyter-gatk',
     'Pegasus',
     'terra-jupyter-gatk_legacy',
-    'terra-jupyter',
   ],
   defaultImageId: 'terra-jupyter-gatk',
   isLaunchUnsupported: true,

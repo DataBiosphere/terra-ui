@@ -2,7 +2,6 @@ import _ from 'lodash/fp';
 import React from 'react';
 import { h } from 'react-hyperscript-helpers';
 import { ComputeImage } from 'src/analysis/useComputeImages';
-import { terraMaintainedRStudioImageIds } from 'src/analysis/utils/tool-utils';
 import { GroupedSelect } from 'src/components/common';
 
 export interface GcpComputeImageSelectProps {
@@ -50,12 +49,8 @@ export const GcpComputeImageSelect: React.FC<GcpComputeImageSelectProps> = (prop
       options: filterImages(_.get(['isCommunity'])),
     },
     {
-      label: 'TERRA-MAINTAINED RSTUDIO ENVIRONMENTS',
-      options: filterImages(({ id, isRStudio }) => isRStudio && terraMaintainedRStudioImageIds.includes(id)),
-    },
-    {
       label: 'COMMUNITY-MAINTAINED RSTUDIO ENVIRONMENTS (verified partners)',
-      options: filterImages(({ id, isRStudio }) => isRStudio && !terraMaintainedRStudioImageIds.includes(id)),
+      options: filterImages(_.get(['isRStudio'])),
     },
     ...(hasCustomOption
       ? [
