@@ -1,5 +1,5 @@
 import { ReadyState } from '@terra-ui-packages/core-utils';
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { h } from 'react-hyperscript-helpers';
 import {
@@ -193,5 +193,61 @@ describe('GcpComputeImageSection', () => {
     imageDocs
       .filter(({ id, label }) => label !== defaultRImage.label && rImageIds.includes(id))
       .every(({ label }) => screen.getByText(label));
+  });
+
+  it('shows Terra-maintained and community RStudio images in separate groups', async () => {
+    // Arrange
+    const user = userEvent.setup();
+    const terraRStudioImage: ComputeImage = {
+      id: 'terra-rstudio',
+      url: 'us.gcr.io/broad-dsp-gcr-public/terra-rstudio:1.0.0',
+      label: 'RStudio: (R 4.5.1)',
+      packages: 'https://storage.googleapis.com/terra-docker-image-documentation/terra-rstudio-1.0.0-versions.json',
+      requiresSpark: false,
+      updated: '2026-12-01',
+      version: '1.0.0',
+      isCommunity: false,
+      isRStudio: true,
+      isTerraSupported: true,
+      toolLabel: runtimeToolLabels.RStudio,
+    };
+    asMockedFn(useComputeImages).mockReturnValue({
+      ...defaultComputeImageStore,
+      loadedState: {
+        ...defaultComputeImageStore.loadedState,
+        state: [...normalizedImages, terraRStudioImage],
+      },
+    });
+
+    // Act
+    await act(async () => {
+      render(
+        h(GcpComputeImageSection, {
+          ...defaultGcpComputeImageSectionProps,
+          tool: runtimeToolLabels.RStudio,
+          'aria-label': 'Select Environment',
+        } as GcpComputeImageSectionProps)
+      );
+    });
+    await user.click(screen.getByLabelText('Select Environment'));
+
+    // Assert
+    const terraHeading = 'TERRA-MAINTAINED RSTUDIO ENVIRONMENTS';
+    const communityHeading = 'COMMUNITY-MAINTAINED RSTUDIO ENVIRONMENTS (verified partners)';
+    screen.getByText(terraHeading);
+    screen.getByText(communityHeading);
+    const terraOption = within(screen.getByRole('listbox')).getByText(terraRStudioImage.label);
+    // terra-rstudio is listed after the Terra-maintained heading and before the community heading.
+    const menuText = screen.getByRole('listbox').textContent ?? '';
+    const terraOptionIndex = menuText.indexOf(terraRStudioImage.label);
+    expect(menuText.indexOf(terraHeading)).toBeLessThan(terraOptionIndex);
+    expect(terraOptionIndex).toBeLessThan(menuText.indexOf(communityHeading));
+    expect(menuText.indexOf(communityHeading)).toBeLessThan(menuText.indexOf(defaultRImage.label));
+
+    // Act
+    await user.click(terraOption);
+
+    // Assert
+    expect(mockOnSelect).lastCalledWith(expect.objectContaining({ id: 'terra-rstudio', isRStudio: true }), false);
   });
 });
