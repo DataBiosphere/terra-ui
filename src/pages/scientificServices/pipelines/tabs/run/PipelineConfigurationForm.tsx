@@ -101,7 +101,7 @@ export const PipelineConfigurationForm = ({
             sharingConfirmedFiles[input.name]
           );
         }
-        return value instanceof File && value.name && value.name.endsWith(input.fileSuffix || '');
+        return value instanceof File && value.name?.endsWith(input.fileSuffix || '');
       }
       return true;
     });
@@ -211,7 +211,7 @@ export const PipelineConfigurationForm = ({
       fileInputUploadUrls = result.fileInputUploadUrls;
       setPreparedJobId(preparedJobId);
     } catch (error) {
-      handlePipelineSubmissionError(error, 'Failed to prepare pipeline run');
+      await handlePipelineSubmissionError(error, 'Failed to prepare pipeline run');
       return;
     }
 
@@ -231,7 +231,7 @@ export const PipelineConfigurationForm = ({
           setUploadState
         );
       } catch (error) {
-        handlePipelineSubmissionError(error, 'File upload failed');
+        await handlePipelineSubmissionError(error, 'File upload failed');
         return;
       }
     }
@@ -240,12 +240,12 @@ export const PipelineConfigurationForm = ({
     try {
       await onUploadComplete(preparedJobId);
     } catch (error) {
-      handlePipelineSubmissionError(error, 'Failed to start pipeline run');
+      await handlePipelineSubmissionError(error, 'Failed to start pipeline run');
       return;
     }
 
     setIsSubmitting(false);
-    Metrics().captureEvent(Events.teaspoons.submitJob, {
+    await Metrics().captureEvent(Events.teaspoons.submitJob, {
       pipelineName,
       pipelineVersion,
     });
