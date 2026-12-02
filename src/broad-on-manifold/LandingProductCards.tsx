@@ -1,5 +1,5 @@
 import { Link, ThemeProvider } from '@terra-ui-packages/components';
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useEffect } from 'react';
 import { broadCostObjectRequestUrl } from 'src/broad-on-manifold/broad-on-manifold-utils';
 import { ProductCard } from 'src/broad-on-manifold/ProductCard';
 import { icon } from 'src/components/icons';
@@ -40,6 +40,12 @@ export interface LandingProductCardsProps {
 export const LandingProductCards = (props: LandingProductCardsProps): ReactNode => {
   const { needsBillingProject } = props;
 
+  // The landing page renders these cards only once Sam confirms the user is on the list, so this counts the users who
+  // were shown the choice: the denominator for the cards' click-through rates.
+  useEffect(() => {
+    captureLandingEvent(Events.broadOnManifoldProductCardsView)();
+  }, []);
+
   return (
     <div style={{ width: rowWidth, maxWidth: '100%', margin: '2rem 0 1rem' }}>
       <h2 style={{ fontSize: 18, fontWeight: 600, margin: '0 0 1rem' }}>Choose where to work</h2>
@@ -50,7 +56,11 @@ export const LandingProductCards = (props: LandingProductCardsProps): ReactNode 
           audience='Terra users'
           title='Terra workspaces'
           description='Terra workspaces connect your data to popular analysis tools on Google Cloud.'
-          primaryAction={{ label: 'View Workspaces', href: Nav.getLink('workspaces') }}
+          primaryAction={{
+            label: 'View Workspaces',
+            href: Nav.getLink('workspaces'),
+            onClick: captureLandingEvent(Events.broadOnManifoldViewWorkspaces),
+          }}
           links={[
             { label: 'View Example Workflows', href: Nav.getLink('library-showcase') },
             { label: 'View Support Documentation', href: terraSupportUrl, external: true },
