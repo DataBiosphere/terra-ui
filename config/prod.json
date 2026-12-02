@@ -8,7 +8,7 @@
   "drsHubUrlRoot": "https://drshub.dsde-prod.broadinstitute.org",
   "firecloudBucketRoot": "https://storage.googleapis.com/firecloud-alerts",
   "externalCreds": {
-    "providers": ["ras", "fence", "dcf-fence", "kids-first", "github", "sage"],
+    "providers": ["ras", "fence", "dcf-fence", "github", "sage"],
     "urlRoot": "https://externalcreds.dsde-prod.broadinstitute.org"
   },
   "isProd": true,

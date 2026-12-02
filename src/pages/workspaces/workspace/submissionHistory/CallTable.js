@@ -1,20 +1,17 @@
-import { TooltipTrigger } from '@terra-ui-packages/components';
+import { Icon, TooltipTrigger } from '@terra-ui-packages/components';
 import _ from 'lodash/fp';
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { div, h, input, label, span } from 'react-hyperscript-helpers';
 import { AutoSizer } from 'react-virtualized';
 import { bucketBrowserUrl } from 'src/auth/auth';
-import { Link, Select } from 'src/components/common';
-import { icon } from 'src/components/icons';
+import { Clickable, Link, Select } from 'src/components/common';
 import { makeCromwellStatusLine, makeStatusLine, statusType } from 'src/components/job-common';
-import { FlexTable, HeaderCell, Sortable, tableHeight, TooltipCell } from 'src/components/table';
+import { FlexTable, Sortable, tableHeight, TextCell, TooltipCell } from 'src/components/table';
 import colors from 'src/libs/colors';
 import * as Utils from 'src/libs/utils';
 import CallCacheWizard from 'src/pages/workspaces/workspace/submissionHistory/CallCacheWizard';
 import { FailuresModal } from 'src/pages/workspaces/workspace/submissionHistory/FailuresViewer';
-import { CallCostCell } from 'src/workflows-app/components/CallCostCell';
 import { collapseCromwellStatus } from 'src/workflows-app/components/job-common';
-import { LogTooltips } from 'src/workflows-app/utils/task-log-utils';
 
 /* FILTER UTILITY FUNCTIONS */
 export const taskNameFilter = (searchText) => {
@@ -42,15 +39,57 @@ export const makeBatchJobUrl = (jobId) => {
   return `https://console.cloud.google.com/batch/jobsDetail/regions/${region}/jobs/${jobName}/details?project=${project}`;
 };
 
+// Same signals as Job Manager (servers/cromwell/jobs/controllers/jobs_controller.py), not the call's name:
+// a call that ran inside a scatter has a shardIndex other than -1, and a subworkflow call has a subWorkflowId.
+// A call can be both (a scattered subworkflow); it shows as Scatter, the way Job Manager groups it as a scatter.
+export const callType = ({ shardIndex = -1, subWorkflowId }) =>
+  Utils.cond([shardIndex !== -1, () => 'Scatter'], [!_.isEmpty(subWorkflowId), () => 'Subworkflow'], () => 'Task');
+
+// Cromwell names calls "<workflow>.<call>"; synthetic scatters like "ScatterAt154_14" have no prefix.
+export const callDisplayName = (taskName) => taskName.replace(/^[^.]*\./, '');
+
+// Like Job Manager, a scatter's status is its most urgent shard status (_get_scattered_task_status), so it's listed first
+const scatterStatusRank = ['failed', 'retryableFailure', 'aborted', 'running', 'submitted', 'waitingForQuota', 'queued', 'succeeded', 'unknown'];
+
+// Rolls each scatter's shards (already filtered and sorted) into one row, placed where its first shard sorts.
+// An expanded scatter is followed by its shards, in shard and attempt order.
+export const groupScatters = (calls, expandedScatters) => {
+  const shardsByName = _.groupBy('taskName', _.filter({ type: 'Scatter' }, calls));
+  const placed = new Set();
+  return _.flatMap((call) => {
+    if (call.type !== 'Scatter') return [call];
+    if (placed.has(call.taskName)) return [];
+    placed.add(call.taskName);
+    const shards = _.sortBy(['shardIndex', 'attempt'], shardsByName[call.taskName]);
+    const scatterRow = { rowKind: 'scatter', taskName: call.taskName, type: 'Scatter', shards };
+    return _.includes(call.taskName, expandedScatters) ? [scatterRow, ..._.map((shard) => ({ ...shard, rowKind: 'shard' }), shards)] : [scatterRow];
+  }, calls);
+};
+
+// One status line per distinct status, most urgent first, e.g. "1 Failed" then "3 Succeeded".
+// Only each shard's latest attempt counts, so a retried shard that then succeeded counts as succeeded.
+// Relies on groupScatters ordering each shard's attempts oldest to newest.
+export const scatterStatusCounts = (shards) =>
+  _.flow(
+    _.groupBy('shardIndex'),
+    _.map(_.last),
+    _.groupBy(({ statusObj }) => statusObj.id),
+    _.map((group) => ({ statusObj: group[0].statusObj, count: group.length })),
+    _.sortBy(({ statusObj }) => {
+      const rank = scatterStatusRank.indexOf(statusObj.id);
+      return rank === -1 ? scatterStatusRank.length : rank;
+    })
+  )(shards);
+
 // Helper method to generate data for the call table
 const generateCallTableData = (calls) => {
   if (_.isEmpty(calls)) return [];
   const taskNames = Object.keys(calls);
   return _.flatMap((taskName) => {
     const targetData = calls[taskName];
-    return _.map((taskCall) => _.merge({ taskName, statusObj: collapseCromwellStatus(taskCall.executionStatus, taskCall.backendStatus) }, taskCall))(
-      targetData
-    );
+    return _.map((taskCall) =>
+      _.merge({ taskName, type: callType(taskCall), statusObj: collapseCromwellStatus(taskCall.executionStatus, taskCall.backendStatus) }, taskCall)
+    )(targetData);
   })(taskNames);
 };
 
@@ -118,6 +157,35 @@ const WorkflowBreadcrumb = ({ workflowPath, loadWorkflow, updateWorkflowPath }) 
   return div({ 'aria-label': 'Workflow Breadcrumb', style: { marginBottom: '10px' } }, [workflowPathRender]);
 };
 
+// Same size as the Status column's icons, but greyscale so call caching doesn't compete with them.
+// Icon only; the full Cromwell text is in the tooltip. With onClick, the icon is a button that darkens on hover,
+// and the tooltip says so (the copy button still copies just the Cromwell text).
+const callCachingIcon = (shape, label, tooltip, onClick) =>
+  h(
+    TooltipTrigger,
+    {
+      content: onClick
+        ? div([tooltip, div({ style: { marginTop: '0.5rem', fontStyle: 'italic', color: colors.dark(0.7) } }, ['Click to debug'])])
+        : tooltip,
+      copyText: tooltip,
+      copyable: true,
+    },
+    [
+      onClick
+        ? h(Clickable, { 'aria-label': label, onClick, style: { display: 'flex', color: colors.dark(0.7) }, hover: { color: colors.dark() } }, [
+            h(Icon, { icon: shape, size: 24 }),
+          ])
+        : h(Icon, { icon: shape, size: 24, 'aria-label': label, style: { color: colors.dark(0.7), flexShrink: 0 } }),
+    ]
+  );
+
+// Centers the icon in the cell.
+const centeredInCell = (children) =>
+  div({ style: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' } }, _.castArray(children));
+
+// Room for a scatter's expand/collapse arrow; shard names are indented one more step
+const expanderWidth = 20;
+
 /* EXTRA STYLING FOR TEXT HEAVY CELLS */
 const basicCellTextStyle = {
   wordBreak: 'break-word',
@@ -130,8 +198,6 @@ const CallTable = ({
   submissionId,
   callObjects,
   defaultFailedFilter = false,
-  showLogModal,
-  showTaskDataModal,
   showInputOutputModal = undefined,
   loadWorkflow,
   loadCallCacheDiff,
@@ -140,9 +206,6 @@ const CallTable = ({
   workflowName,
   workflowId,
   failedTasks,
-  isAzure,
-  getCostOfCallFn,
-  isCostMetadataLoading,
 }) => {
   const [failuresModalParams, setFailuresModalParams] = useState();
   const [wizardSelection, setWizardSelection] = useState();
@@ -155,6 +218,8 @@ const CallTable = ({
   const filteredCallObjects = useMemo(() => {
     return filterCallObjectsFn(searchText, sort, statusFilter)(tableData);
   }, [searchText, sort, statusFilter, tableData]);
+  const [expandedScatters, setExpandedScatters] = useState([]);
+  const rows = useMemo(() => groupScatters(filteredCallObjects, expandedScatters), [filteredCallObjects, expandedScatters]);
 
   useEffect(() => {
     if (defaultFailedFilter) {
@@ -249,10 +314,10 @@ const CallTable = ({
       ({ width }) =>
         h(FlexTable, {
           'aria-label': 'call table',
-          height: tableHeight({ actualRows: filteredCallObjects.length, maxRows: 10.5 }), // The half-row here hints at there being extra rows if scrolled
+          height: tableHeight({ actualRows: rows.length, maxRows: 10.5 }), // The half-row here hints at there being extra rows if scrolled
           width,
           sort,
-          rowCount: filteredCallObjects.length,
+          rowCount: rows.length,
           noContentMessage: 'No matching calls',
           columns: [
             {
@@ -260,8 +325,44 @@ const CallTable = ({
               field: 'taskName',
               headerRenderer: () => h(Sortable, { sort, field: 'taskName', onSort: setSort }, ['Name']),
               cellRenderer: ({ rowIndex }) => {
-                const { taskName } = filteredCallObjects[rowIndex];
-                return div({ style: basicCellTextStyle }, [taskName]);
+                const { rowKind, taskName, shards, shardIndex } = rows[rowIndex];
+                if (rowKind === 'scatter') {
+                  const isExpanded = _.includes(taskName, expandedScatters);
+                  const shardCount = _.size(_.uniqBy('shardIndex', shards));
+                  // The whole cell toggles the shards, not just the arrow: it fills the cell's height, and its negative
+                  // margin and matching padding cover the cell's 1rem side padding
+                  return h(
+                    Clickable,
+                    {
+                      'aria-label': `${isExpanded ? 'Collapse' : 'Expand'} ${callDisplayName(taskName)} shards`,
+                      'aria-expanded': isExpanded,
+                      onClick: () => setExpandedScatters(_.xor([taskName])),
+                      style: {
+                        display: 'flex',
+                        alignItems: 'center',
+                        alignSelf: 'stretch',
+                        flex: 1,
+                        minWidth: 0,
+                        margin: '0 -1rem',
+                        padding: '0 1rem',
+                      },
+                    },
+                    [
+                      div({ style: { display: 'flex', width: expanderWidth, flexShrink: 0, color: colors.accent() } }, [
+                        h(Icon, { icon: isExpanded ? 'angle-down' : 'angle-right', size: 16 }),
+                      ]),
+                      h(TextCell, [
+                        callDisplayName(taskName),
+                        span({ style: { color: colors.dark(0.7) } }, [` (${shardCount} shard${shardCount === 1 ? '' : 's'})`]),
+                      ]),
+                    ]
+                  );
+                }
+                if (rowKind === 'shard') {
+                  return h(TextCell, { style: { paddingLeft: 2 * expanderWidth } }, [`Shard ${shardIndex}`]);
+                }
+                // Same indent as scatter names, so all names line up
+                return h(TextCell, { style: { paddingLeft: expanderWidth } }, [callDisplayName(taskName)]);
               },
             },
             {
@@ -269,8 +370,10 @@ const CallTable = ({
               field: 'type',
               headerRenderer: () => h(Sortable, { sort, field: 'type', onSort: setSort }, ['Type']),
               cellRenderer: ({ rowIndex }) => {
-                const { subWorkflowId } = filteredCallObjects[rowIndex];
-                return div({ style: basicCellTextStyle }, [_.isEmpty(subWorkflowId) ? 'Task' : 'Subworkflow']);
+                const row = rows[rowIndex];
+                // Each shard is one run of the scattered task or subworkflow
+                const type = row.rowKind === 'shard' ? callType({ subWorkflowId: row.subWorkflowId }) : row.type;
+                return div({ style: basicCellTextStyle }, [type]);
               },
             },
             {
@@ -278,7 +381,8 @@ const CallTable = ({
               field: 'attempt',
               headerRenderer: () => h(Sortable, { sort, field: 'attempt', onSort: setSort }, ['Attempt']),
               cellRenderer: ({ rowIndex }) => {
-                const { attempt, jobId, callRoot, subWorkflowId, inputs, outputs } = filteredCallObjects[rowIndex];
+                if (rows[rowIndex].rowKind === 'scatter') return null; // Attempts and links are per shard
+                const { attempt, jobId, callRoot, subWorkflowId, inputs, outputs } = rows[rowIndex];
                 const batchJobUrl = makeBatchJobUrl(jobId);
                 const executionDirUrl = callRoot?.startsWith('gs://') ? bucketBrowserUrl(callRoot.replace('gs://', '')) : undefined;
                 const showInputsOutputs = !!showInputOutputModal && _.isEmpty(subWorkflowId);
@@ -293,7 +397,7 @@ const CallTable = ({
                         tooltip: 'Inputs & Outputs',
                         onClick: () => showInputOutputModal('Inputs & Outputs', inputs, outputs),
                       },
-                      [icon('listAlt', { size: 18, 'aria-label': 'View task inputs and outputs' })]
+                      [h(Icon, { icon: 'listAlt', size: 18, 'aria-label': 'View task inputs and outputs' })]
                     ),
                   h(
                     Link,
@@ -305,7 +409,7 @@ const CallTable = ({
                       style: { marginLeft: '0.5rem', display: 'flex', alignItems: 'center' },
                       tooltip: batchJobUrl ? 'GCP Batch Job' : 'No job found',
                     },
-                    [icon('cloud', { size: 18, 'aria-label': 'GCP Batch job details' })]
+                    [h(Icon, { icon: 'cloud', size: 18, 'aria-label': 'GCP Batch job details' })]
                   ),
                   h(
                     Link,
@@ -317,7 +421,7 @@ const CallTable = ({
                       style: { marginLeft: '0.5rem', display: 'flex', alignItems: 'center' },
                       tooltip: executionDirUrl ? 'Execution Directory' : 'No directory found',
                     },
-                    [icon('folder-open', { size: 18, 'aria-label': 'Execution directory' })]
+                    [h(Icon, { icon: 'folder-open', size: 18, 'aria-label': 'Execution directory' })]
                   ),
                 ]);
               },
@@ -327,7 +431,19 @@ const CallTable = ({
               field: 'status',
               headerRenderer: () => h(Sortable, { sort, field: 'status', onSort: setSort }, ['Status']),
               cellRenderer: ({ rowIndex }) => {
-                const { taskName, index, attempt, executionStatus, backendStatus, failures } = filteredCallObjects[rowIndex];
+                if (rows[rowIndex].rowKind === 'scatter') {
+                  return div(
+                    { style: { display: 'flex', flexWrap: 'wrap', columnGap: '1rem' } },
+                    _.map(
+                      ({ statusObj, count }) =>
+                        div({ key: statusObj.id }, [
+                          makeStatusLine((style) => statusObj.icon(style), `${count} ${statusObj.label()}`, { marginLeft: '0.5rem' }),
+                        ]),
+                      scatterStatusCounts(rows[rowIndex].shards)
+                    )
+                  );
+                }
+                const { taskName, index, attempt, executionStatus, backendStatus, failures } = rows[rowIndex];
                 const failureCount = _.size(failures);
                 const collapsedStatus = collapseCromwellStatus(executionStatus);
                 if (collapsedStatus.id === statusType.failed.id && failureCount > 0) {
@@ -355,7 +471,9 @@ const CallTable = ({
               field: 'start',
               headerRenderer: () => h(Sortable, { sort, field: 'start', onSort: setSort }, ['Start']),
               cellRenderer: ({ rowIndex }) => {
-                const { start } = filteredCallObjects[rowIndex];
+                const { rowKind, shards } = rows[rowIndex];
+                // A scatter starts with its first shard
+                const start = rowKind === 'scatter' ? _.min(_.compact(_.map('start', shards))) : rows[rowIndex].start;
                 return h(TooltipCell, [start ? Utils.makeCompleteDate(start) : 'N/A']);
               },
             },
@@ -364,157 +482,44 @@ const CallTable = ({
               field: 'end',
               headerRenderer: () => h(Sortable, { sort, field: 'end', onSort: setSort }, ['End']),
               cellRenderer: ({ rowIndex }) => {
-                const { end } = filteredCallObjects[rowIndex];
+                const { rowKind, shards } = rows[rowIndex];
+                // A scatter ends with its last shard, once they all have
+                const end = rowKind === 'scatter' ? _.every('end', shards) && _.max(_.map('end', shards)) : rows[rowIndex].end;
                 return h(TooltipCell, [end ? Utils.makeCompleteDate(end) : 'N/A']);
               },
             },
             {
-              size: { basis: 200, grow: 1 },
+              size: { basis: 90, grow: 0 },
               field: 'callCachingResult',
-              headerRenderer: () => h(Sortable, { sort, field: 'callCachingResult', onSort: setSort }, ['Call Caching Result']),
+              headerRenderer: () => 'Caching',
               cellRenderer: ({ rowIndex }) => {
-                const { taskName, shardIndex: index, callCaching: { effectiveCallCachingMode, result } = {} } = filteredCallObjects[rowIndex];
+                if (rows[rowIndex].rowKind === 'scatter') return null; // Caching is per shard
+                const { taskName, shardIndex: index, callCaching: { effectiveCallCachingMode, result } = {} } = rows[rowIndex];
                 if (effectiveCallCachingMode === 'ReadAndWriteCache' || effectiveCallCachingMode === 'ReadCache') {
+                  // Pick the icon; clicking a miss opens the call cache debug wizard
                   return result
-                    ? h(Fragment, [
-                        h(TooltipCell, [result]),
-                        result === 'Cache Miss' &&
-                          h(
-                            Link,
-                            {
-                              key: 'cc',
-                              style: { marginLeft: '0.5rem' },
-                              tooltip: 'Call Cache Debug Wizard',
-                              onClick: () => setWizardSelection({ callFqn: taskName, index }),
-                            },
-                            [icon('search', { size: 18, 'aria-label': 'call cache debug wizard' })]
-                          ),
-                      ])
-                    : div({ style: { color: colors.dark(0.7) } }, ['No Information']);
+                    ? centeredInCell(
+                        Utils.cond(
+                          [_.startsWith('Cache Hit', result), () => callCachingIcon('success-standard', 'Cache hit', result)],
+                          [
+                            _.startsWith('Cache Miss', result),
+                            () =>
+                              callCachingIcon('times-circle', 'Cache miss: open call cache debug wizard', result, () =>
+                                setWizardSelection({ callFqn: taskName, index })
+                              ),
+                          ],
+                          () => h(TooltipCell, [result])
+                        )
+                      )
+                    : null; // No info, e.g. initializing
                 }
-                if (effectiveCallCachingMode === 'WriteCache') {
-                  return div({ style: { color: colors.dark(0.7) } }, ['Lookup disabled; write enabled']);
+                if (effectiveCallCachingMode === 'WriteCache' || effectiveCallCachingMode === 'CallCachingOff') {
+                  return centeredInCell(callCachingIcon('minus-circle', 'Call caching disabled', 'Disabled'));
                 }
-                return div({ style: { color: colors.dark(0.7) } }, [effectiveCallCachingMode]);
+                // No call caching mode, e.g. it's a subworkflow or scatter call
+                return null;
               },
             },
-            ...(isAzure // GCP workspaces do not have inputs/outputs/logs (only log file is at top level, linked in workflow dashboard)
-              ? [
-                  {
-                    size: { basis: 200, grow: 1 },
-                    field: 'cost',
-                    headerRenderer: () =>
-                      h(Sortable, { sort, field: 'cost', onSort: setSort }, [
-                        'Approximate Cost',
-                        h(
-                          TooltipTrigger,
-                          {
-                            content:
-                              "Approximate cost is calculated based on the list price of the VM, and does not include disk cost or any cloud account discounts. Tasks that call cache don't incur cost.",
-                          },
-                          [icon('info-circle', { style: { marginLeft: '0.4rem', color: colors.accent(1) } })]
-                        ),
-                      ]),
-                    cellRenderer: ({ rowIndex }) => {
-                      return h(CallCostCell, {
-                        call: filteredCallObjects[rowIndex],
-                        getCostOfCallFn,
-                        isCostMetadataLoading,
-                      });
-                    },
-                  },
-                  {
-                    size: { basis: 200, grow: 1 },
-                    field: 'logs',
-                    headerRenderer: () => h(HeaderCell, { fontWeight: 500 }, ['Task Data']),
-                    cellRenderer: ({ rowIndex }) => {
-                      const {
-                        stdout,
-                        stderr,
-                        inputs,
-                        outputs,
-                        subWorkflowId,
-                        // disable linting to match the backend keys
-                        // eslint-disable-next-line camelcase, @typescript-eslint/no-unused-vars
-                        tes_stderr,
-                        // eslint-disable-next-line camelcase
-                        tes_stdout,
-                      } = filteredCallObjects[rowIndex];
-                      const style =
-                        enableExplorer && !_.isEmpty(subWorkflowId)
-                          ? {
-                              display: 'flex',
-                              justifyContent: 'flex-start',
-                            }
-                          : {
-                              display: 'grid',
-                              gridTemplateColumns: '1fr 1fr 1fr',
-                              gridColumnGap: '0.6em',
-                              gridRowGap: '0.3em',
-                            };
-                      const linkTemplate =
-                        enableExplorer && !_.isEmpty(subWorkflowId)
-                          ? [
-                              h(
-                                Link,
-                                {
-                                  onClick: () => {
-                                    loadWorkflow(subWorkflowId, updateWorkflowPath);
-                                  },
-                                },
-                                ['View subworkflow']
-                              ),
-                            ]
-                          : _.isEmpty(subWorkflowId) && [
-                              h(
-                                Link,
-                                {
-                                  'aria-label': 'View task inputs',
-                                  onClick: () => showTaskDataModal('Inputs', inputs),
-                                },
-                                ['Inputs']
-                              ),
-                              h(
-                                Link,
-                                {
-                                  'aria-label': 'View task outputs',
-                                  onClick: () => showTaskDataModal('Outputs', outputs),
-                                },
-                                ['Outputs']
-                              ),
-                              h(
-                                Link,
-                                {
-                                  onClick: () =>
-                                    showLogModal(
-                                      'Task Logs',
-                                      [
-                                        {
-                                          logUri: stdout,
-                                          logTitle: 'Task Standard Out',
-                                          logKey: 'stdout',
-                                          logFilename: 'stdout.txt',
-                                          logTooltip: LogTooltips.task,
-                                        },
-                                        {
-                                          logUri: stderr,
-                                          logTitle: 'Task Standard Err',
-                                          logKey: 'stderr',
-                                          logFilename: 'stderr.txt',
-                                          logTooltip: LogTooltips.task,
-                                        },
-                                      ],
-                                      tes_stdout
-                                    ),
-                                },
-                                ['Logs']
-                              ),
-                            ];
-                      return div({ style }, linkTemplate);
-                    },
-                  },
-                ]
-              : []),
           ],
         }),
     ]),
