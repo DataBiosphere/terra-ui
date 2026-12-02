@@ -3,7 +3,7 @@ import React, { Fragment } from 'react';
 import { h } from 'react-hyperscript-helpers';
 import { getConfig } from 'src/libs/config';
 
-export type OAuth2ProviderKey = 'github' | 'ras' | 'fence' | 'dcf-fence' | 'kids-first' | 'sage';
+export type OAuth2ProviderKey = 'github' | 'ras' | 'fence' | 'dcf-fence' | 'sage';
 export type OAuth2Callback =
   | { name: 'oauth-callback'; link: 'oauth_callback' }
   | { name: 'ecm-callback'; link: 'ecm-callback' }
@@ -99,23 +99,6 @@ export const oauth2Provider = (providerKey: OAuth2ProviderKey): OAuth2Provider =
           h(Link, { href: 'https://nci-crdc.datacommons.io/', ...toolTipLinkProps }, [
             'NCI Data Commons Framework Services',
           ]),
-          ' to see what datasets are available.',
-        ]),
-      };
-    case 'kids-first':
-      return {
-        key: providerKey,
-        name: 'Kids First DRC Framework Services',
-        short: 'Kids First',
-        queryParams: {
-          redirectUri: createRedirectUri('#fence-callback'),
-        },
-        supportsAccessToken: true,
-        supportsIdToken: false,
-        isFence: true,
-        toolTip: h(Fragment, [
-          'Linking with Kids First DRC will allow Terra to automatically determine if you can access controlled datasets hosted on the Gen3 platform. Visit ',
-          h(Link, { href: 'https://data.kidsfirstdrc.org/', ...toolTipLinkProps }, ['Kids First Data Catalog Portal']),
           ' to see what datasets are available.',
         ]),
       };
