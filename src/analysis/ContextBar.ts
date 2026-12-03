@@ -14,7 +14,7 @@ import { CSSProperties, Fragment, useState } from 'react';
 import { br, div, h, img, span } from 'react-hyperscript-helpers';
 import { CloudEnvironmentModal } from 'src/analysis/modals/CloudEnvironmentModal';
 import { appLauncherTabName } from 'src/analysis/runtime-common-text';
-import { doesWorkspaceSupportCromwellAppForUser, getCurrentApp } from 'src/analysis/utils/app-utils';
+import { getCurrentApp } from 'src/analysis/utils/app-utils';
 import {
   getCostDisplayForDisk,
   getCostDisplayForTool,
@@ -198,10 +198,7 @@ export const ContextBar = ({
     const galaxyApp = getCurrentApp(appTools.GALAXY.label, apps);
     const cromwellAppObject = getCurrentApp(appTools.CROMWELL.label, apps);
 
-    const cromwellApp =
-      !isToolHidden(appTools.CROMWELL.label, cloudProvider) &&
-      cromwellAppObject &&
-      doesWorkspaceSupportCromwellAppForUser(workspace?.workspace, cloudProvider, appTools.CROMWELL.label);
+    const cromwellApp = !isToolHidden(appTools.CROMWELL.label, cloudProvider) && cromwellAppObject;
 
     return h(Fragment, [
       ...(currentRuntime ? [getIconForTool(currentRuntimeTool, currentRuntime.status)] : []),

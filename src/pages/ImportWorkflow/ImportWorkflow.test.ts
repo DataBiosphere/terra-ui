@@ -18,7 +18,6 @@ import { useDockstoreWdl } from './useDockstoreWdl';
 
 jest.mock('src/libs/ajax/leonardo/Apps');
 jest.mock('src/libs/ajax/billing/Billing');
-jest.mock('src/libs/ajax/workflows-app/Cbas');
 jest.mock('src/libs/ajax/Groups');
 jest.mock('src/libs/ajax/Metrics');
 

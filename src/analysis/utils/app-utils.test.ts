@@ -1,6 +1,5 @@
 import { galaxyDeleting, galaxyDisk, galaxyRunning } from 'src/analysis/_testData/testData';
 import {
-  doesWorkspaceSupportCromwellAppForUser,
   getCurrentApp,
   getCurrentAppIncludingDeleting,
   getDiskAppType,
@@ -12,12 +11,10 @@ import {
   multipleDisksError,
   workspaceUserHasMultipleDisks,
 } from 'src/analysis/utils/disk-utils';
-import { appToolLabels, appTools } from 'src/analysis/utils/tool-utils';
+import { appTools } from 'src/analysis/utils/tool-utils';
 import { App } from 'src/libs/ajax/leonardo/models/app-models';
 import { PersistentDisk } from 'src/libs/ajax/leonardo/providers/LeoDiskProvider';
-import { AppConfigSettings, getConfig } from 'src/libs/config';
-import { asMockedFn, partial } from 'src/testing/test-utils';
-import { cloudProviderTypes, WorkspaceInfo } from 'src/workspaces/utils';
+import { cloudProviderTypes } from 'src/workspaces/utils';
 
 jest.mock('src/libs/config', () => ({
   ...jest.requireActual('src/libs/config'),
@@ -482,15 +479,6 @@ const mockAppDisksSameWorkspace = [
   cromwellDisk1Workspace1,
 ];
 
-const creatorWorkspace = {
-  createdDate: '2023-03-19T20:28:01.998494Z',
-  createdBy: 'workspace-creator@gmail.com',
-};
-const nonCreatorWorkspace = {
-  createdDate: '2023-03-19T20:28:01.998494Z',
-  createdBy: 'non-workspace-creator@gmail.com',
-};
-
 const cromwellError: App = {
   workspaceId: null,
   accessScope: null,
@@ -601,63 +589,6 @@ describe('multipleDisksError', () => {
   it('returns false when there is not multiple disks in a project/workspace for a given user', () => {
     expect(multipleDisksError(mockAppDisksSameWorkspace, 'notcahrens@gmail.com', appTools.GALAXY.label)).toBe(false);
   });
-});
-
-describe('doesWorkspaceSupportCromwellAppForUser', () => {
-  const testCases = [
-    // Azure workspaces
-    {
-      workspaceInfo: creatorWorkspace,
-      cloudProvider: cloudProviderTypes.AZURE,
-      toolLabel: appToolLabels.CROMWELL,
-      expectedResult: true,
-    },
-    {
-      workspaceInfo: nonCreatorWorkspace,
-      cloudProvider: cloudProviderTypes.AZURE,
-      toolLabel: appToolLabels.CROMWELL,
-      expectedResult: false,
-    },
-    // Collaborative app types
-    {
-      workspaceInfo: creatorWorkspace,
-      cloudProvider: cloudProviderTypes.AZURE,
-      toolLabel: appToolLabels.WORKFLOWS_APP,
-      expectedResult: true,
-    },
-    {
-      workspaceInfo: nonCreatorWorkspace,
-      cloudProvider: cloudProviderTypes.AZURE,
-      toolLabel: appToolLabels.WORKFLOWS_APP,
-      expectedResult: true,
-    },
-    // Other app types
-    {
-      workspaceInfo: nonCreatorWorkspace,
-      cloudProvider: cloudProviderTypes.GCP,
-      toolLabel: appToolLabels.GALAXY,
-      expectedResult: true,
-    },
-    {
-      workspaceInfo: nonCreatorWorkspace,
-      cloudProvider: cloudProviderTypes.GCP,
-      toolLabel: appToolLabels.GALAXY,
-      expectedResult: true,
-    },
-  ];
-
-  beforeEach(() => {
-    asMockedFn(getConfig).mockReturnValue(partial<AppConfigSettings>({ isProd: false }));
-  });
-
-  test.each(testCases)(
-    'should return $expectedResult for $toolLabel app in $cloudProvider workspace based on workspace creator and creation date (non-Prod)',
-    ({ workspaceInfo, cloudProvider, toolLabel, expectedResult }) => {
-      expect(doesWorkspaceSupportCromwellAppForUser(workspaceInfo as WorkspaceInfo, cloudProvider, toolLabel)).toBe(
-        expectedResult
-      );
-    }
-  );
 });
 
 describe('getEnvMessageBasedOnStatus', () => {

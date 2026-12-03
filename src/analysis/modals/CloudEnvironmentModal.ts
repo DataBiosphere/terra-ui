@@ -1,4 +1,4 @@
-import { IconId } from '@terra-ui-packages/components';
+import { ClickableProps, IconId } from '@terra-ui-packages/components';
 import _ from 'lodash/fp';
 import { Fragment, ReactElement, useState } from 'react';
 import { Component, div, h, hr, img, span } from 'react-hyperscript-helpers';
@@ -8,9 +8,8 @@ import { GcpComputeModalBase } from 'src/analysis/modals/ComputeModal/GcpCompute
 import { CromwellModalBase } from 'src/analysis/modals/CromwellModal';
 import { GalaxyModalBase } from 'src/analysis/modals/GalaxyModal';
 import { RuntimeErrorModal } from 'src/analysis/modals/RuntimeErrorModal';
-import { PeriodicAzureCookieSetter } from 'src/analysis/runtime-common-components';
 import { appLauncherTabName } from 'src/analysis/runtime-common-text';
-import { doesWorkspaceSupportCromwellAppForUser, getCurrentApp, getIsAppBusy } from 'src/analysis/utils/app-utils';
+import { getCurrentApp, getIsAppBusy } from 'src/analysis/utils/app-utils';
 import { getCostDisplayForDisk, getCostDisplayForTool } from 'src/analysis/utils/cost-utils';
 import {
   getCurrentPersistentDisk,
@@ -55,10 +54,10 @@ import { reportError } from 'src/libs/error';
 import Events from 'src/libs/events';
 import * as Nav from 'src/libs/nav';
 import { useCancellation, useStore } from 'src/libs/react-utils';
-import { azureCookieReadyStore, cookieReadyStore } from 'src/libs/state';
+import { cookieReadyStore } from 'src/libs/state';
 import * as Utils from 'src/libs/utils';
-import { cromwellLinkProps, getCromwellUnsupportedMessage } from 'src/workflows-app/utils/app-utils';
-import { BaseWorkspace, CloudProvider, cloudProviderTypes, getCloudProviderFromWorkspace } from 'src/workspaces/utils';
+import { cromwellLinkProps } from 'src/workflows-app/utils/app-utils';
+import { BaseWorkspace, cloudProviderTypes, getCloudProviderFromWorkspace } from 'src/workspaces/utils';
 
 const titleId = 'cloud-env-modal';
 
@@ -102,7 +101,6 @@ export const CloudEnvironmentModal = ({
   const [errorAppId, setErrorAppId] = useState<string | undefined>(undefined);
   const cloudProvider = getCloudProviderFromWorkspace(workspace);
   const leoCookieReady = useStore(cookieReadyStore);
-  const azureCookieReady = useStore(azureCookieReadyStore);
   const currentDisk = getCurrentPersistentDisk(runtimes, persistentDisks);
   const signal = useCancellation();
 
@@ -154,8 +152,8 @@ export const CloudEnvironmentModal = ({
     div(
       { style: { display: 'flex', flexDirection: 'column', flex: 1 } },
       filterForTool
-        ? [renderToolButtons(tools[filterForTool].label, cloudProvider)]
-        : getToolsToDisplayForCloudProvider(cloudProvider).map((tool) => renderToolButtons(tool.label, cloudProvider))
+        ? [renderToolButtons(tools[filterForTool].label)]
+        : getToolsToDisplayForCloudProvider(cloudProvider).map((tool) => renderToolButtons(tool.label))
     );
 
   const toolPanelStyles = {
@@ -388,7 +386,7 @@ export const CloudEnvironmentModal = ({
     return runtime ? false : !canCompute || busy || getIsRuntimeBusy(currentRuntime!);
   };
 
-  const getToolLaunchClickableProps = (toolLabel: ToolLabel, cloudProvider: CloudProvider) => {
+  const getToolLaunchClickableProps = (toolLabel: ToolLabel): ClickableProps => {
     const app = isAppToolLabel(toolLabel) && currentApp(toolLabel);
     const doesCloudEnvForToolExist = currentRuntimeTool === toolLabel || app;
     // TODO what does leoCookieReady do? Found it in the galaxy app launch code, is it needed here?
@@ -397,23 +395,12 @@ export const CloudEnvironmentModal = ({
       : currentRuntime?.status === 'Error';
 
     // This defines whether we have successfully set a LeoToken cookie, used for authenticating to apps.
-    // - For Azure, apps run in the domain of the Relay namespace in the landing zone; azureCookieReady stores whether a cookie has been set in that domain
     // - For Azure Runtimes, the cookie is set when opening the runtime.
     // - For GCP, apps are all behind a centralized Leo proxy; leoCookieReady stores whether a cookie has been set in Leo's domain.
-
-    const cookieReady = Utils.cond(
-      [cloudProvider === cloudProviderTypes.AZURE && toolLabel in appToolLabels, () => azureCookieReady.readyForApp],
-      [Utils.DEFAULT, () => leoCookieReady]
-    );
+    const cookieReady = leoCookieReady;
 
     const isDisabled =
-      !doesCloudEnvForToolExist ||
-      !cookieReady ||
-      !canCompute ||
-      busy ||
-      isToolBusy ||
-      !isLaunchSupported(toolLabel) ||
-      !doesWorkspaceSupportCromwellAppForUser(workspace.workspace, cloudProvider, toolLabel);
+      !doesCloudEnvForToolExist || !cookieReady || !canCompute || busy || isToolBusy || !isLaunchSupported(toolLabel);
     const baseProps = {
       'aria-label': `Launch ${toolLabel}`,
       disabled: isDisabled,
@@ -426,10 +413,6 @@ export const CloudEnvironmentModal = ({
       tooltip: Utils.cond(
         [!!doesCloudEnvForToolExist && !isDisabled, () => 'Open'],
         [
-          isDisabled && !doesWorkspaceSupportCromwellAppForUser(workspace.workspace, cloudProvider, toolLabel),
-          () => getCromwellUnsupportedMessage(),
-        ],
-        [
           !!doesCloudEnvForToolExist && isDisabled && isLaunchSupported(toolLabel),
           () => `Please wait until ${toolLabelDisplays[toolLabel]} is running`,
         ],
@@ -441,14 +424,14 @@ export const CloudEnvironmentModal = ({
       ),
     };
 
-    return Utils.switchCase(
+    return Utils.switchCase<ToolLabel, ClickableProps>(
       toolLabel,
       [
         appToolLabels.GALAXY,
         () => {
           return {
             ...baseProps,
-            href: app && app?.proxyUrls?.galaxy,
+            href: app ? app.proxyUrls?.galaxy : undefined,
             onClick: () => {
               onDismiss();
               Metrics(signal).captureEvent(Events.applicationLaunch, { app: 'Galaxy' });
@@ -462,12 +445,7 @@ export const CloudEnvironmentModal = ({
         () => {
           return {
             ...baseProps,
-            ...cromwellLinkProps({
-              cloudProvider,
-              namespace,
-              app,
-              name,
-            }),
+            ...cromwellLinkProps({ app }),
             onClick: () => {
               onDismiss();
               Metrics(signal).captureEvent(Events.applicationLaunch, { app: appTools.CROMWELL.label });
@@ -502,21 +480,11 @@ export const CloudEnvironmentModal = ({
     );
   };
 
-  const renderToolButtons = (toolLabel: ToolLabel, cloudProvider: CloudProvider) => {
+  const renderToolButtons = (toolLabel: ToolLabel) => {
     const app = currentApp(toolLabel);
     const doesCloudEnvForToolExist = currentRuntimeTool === toolLabel || !!app;
     const isCloudEnvForToolDisabled = isCloudEnvModalDisabled(toolLabel);
     return h(Fragment, [
-      // We cannot attach the periodic cookie setter until we have a running Cromwell app for Azure because the relay is not guaranteed to be ready until then
-      app?.cloudContext?.cloudProvider === cloudProviderTypes.AZURE && app?.status === 'RUNNING'
-        ? Utils.cond(
-            [
-              toolLabel === appToolLabels.CROMWELL,
-              () => h(PeriodicAzureCookieSetter, { proxyUrl: app.proxyUrls['cbas-ui'], forApp: true }),
-            ],
-            [Utils.DEFAULT, () => null]
-          )
-        : null,
       div({ style: toolPanelStyles }, [
         // Label at the top for each tool
         div({ style: toolLabelStyles }, [
@@ -544,30 +512,29 @@ export const CloudEnvironmentModal = ({
         ]),
         // Cloud environment button
         div({ style: toolButtonDivStyles }, [
-          doesWorkspaceSupportCromwellAppForUser(workspace.workspace, cloudProvider, toolLabel) &&
-            h(
-              Clickable,
-              {
-                'aria-label': `${toolLabel} Environment`,
-                style: {
-                  ...toolButtonStyles,
-                  color: !isCloudEnvForToolDisabled ? colors.accent() : colors.dark(0.7),
-                },
-                hover: isCloudEnvForToolDisabled ? {} : { backgroundColor: colors.accent(0.2) },
-                tooltip: Utils.cond(
-                  [isCloudEnvForToolDisabled, () => 'Edit disabled, processing'],
-                  [doesCloudEnvForToolExist, () => 'Edit existing Environment'],
-                  [!doesCloudEnvForToolExist, () => 'Create new Environment']
-                ),
-                disabled: isCloudEnvForToolDisabled,
-                onClick: () => setViewMode(toolLabel),
+          h(
+            Clickable,
+            {
+              'aria-label': `${toolLabel} Environment`,
+              style: {
+                ...toolButtonStyles,
+                color: !isCloudEnvForToolDisabled ? colors.accent() : colors.dark(0.7),
               },
-              [icon('cog', { size: 20 }), span({ style: { marginTop: '.25rem' } }, ['Settings'])]
-            ),
+              hover: isCloudEnvForToolDisabled ? {} : { backgroundColor: colors.accent(0.2) },
+              tooltip: Utils.cond(
+                [isCloudEnvForToolDisabled, () => 'Edit disabled, processing'],
+                [doesCloudEnvForToolExist, () => 'Edit existing Environment'],
+                [!doesCloudEnvForToolExist, () => 'Create new Environment']
+              ),
+              disabled: isCloudEnvForToolDisabled,
+              onClick: () => setViewMode(toolLabel),
+            },
+            [icon('cog', { size: 20 }), span({ style: { marginTop: '.25rem' } }, ['Settings'])]
+          ),
           // Status button with stop/start functionality
           renderStatusClickable(toolLabel),
           // Launch
-          h(Clickable, { ...getToolLaunchClickableProps(toolLabel, cloudProvider) }, [
+          h(Clickable, { ...getToolLaunchClickableProps(toolLabel) }, [
             icon('rocket', { size: 20 }),
             span({ style: { marginTop: '.25rem' } }, ['Open']),
           ]),
@@ -590,7 +557,6 @@ export const CloudEnvironmentModal = ({
     Utils.switchCase(
       viewMode,
       [runtimeToolLabels.JupyterLab, () => renderAzureModal(runtimeToolLabels.JupyterLab)],
-      [appToolLabels.CROMWELL, () => renderAppModal(CromwellModalBase, appToolLabels.CROMWELL)],
       [Utils.DEFAULT, renderDefaultPage]
     );
 

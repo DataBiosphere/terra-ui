@@ -204,11 +204,7 @@ export const AnalysisModal = withDisplayName('AnalysisModal')(
       );
 
     const getAzureEnvironmentView = () =>
-      Utils.switchCase(
-        currentTool,
-        [runtimeToolLabels.JupyterLab, renderAzureModal],
-        [appToolLabels.CROMWELL, () => renderAppModal(CromwellModalBase, appToolLabels.CROMWELL)]
-      );
+      Utils.switchCase(currentTool, [runtimeToolLabels.JupyterLab, renderAzureModal]);
 
     const renderComputeModal = () =>
       h(GcpComputeModalBase, {

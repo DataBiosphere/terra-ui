@@ -10,7 +10,6 @@ import { CloudProvider, cloudProviderTypes } from 'src/workspaces/utils';
 export type RuntimeToolLabel = 'Jupyter' | 'RStudio' | 'JupyterLab';
 export type AppToolLabel = 'GALAXY' | 'CROMWELL' | 'WDS' | 'WORKFLOWS_APP' | 'CROMWELL_RUNNER_APP';
 export type CromwellAppToolLabel = 'CROMWELL' | 'WORKFLOWS_APP' | 'CROMWELL_RUNNER_APP';
-export type AppAccessScope = 'USER_PRIVATE' | 'WORKSPACE_SHARED';
 export type LaunchableToolLabel = 'spark' | 'terminal' | 'RStudio' | 'JupyterLab';
 export type ToolLabel = RuntimeToolLabel | AppToolLabel;
 
@@ -50,11 +49,6 @@ export const cromwellAppToolLabels: Record<CromwellAppToolLabel, CromwellAppTool
   CROMWELL: 'CROMWELL',
   WORKFLOWS_APP: 'WORKFLOWS_APP',
   CROMWELL_RUNNER_APP: 'CROMWELL_RUNNER_APP',
-};
-
-export const appAccessScopes: Record<AppAccessScope, AppAccessScope> = {
-  USER_PRIVATE: 'USER_PRIVATE',
-  WORKSPACE_SHARED: 'WORKSPACE_SHARED',
 };
 
 export const isAppToolLabel = (x: ToolLabel): x is AppToolLabel => x in appToolLabels;
@@ -164,7 +158,7 @@ export const cloudRuntimeTools = {
 
 export const cloudAppTools = {
   GCP: [Galaxy, Cromwell],
-  AZURE: [Cromwell],
+  AZURE: [],
 } as const satisfies Record<CloudProvider, readonly AppTool[]>;
 
 export interface ExtensionDisplay {
@@ -238,13 +232,7 @@ export const isToolHidden = (toolLabel: ToolLabel, cloudProvider: CloudProvider)
       () =>
         Utils.cond(
           [cloudProvider === cloudProviderTypes.GCP, () => !isCromwellAppVisible()],
-          [
-            cloudProvider === cloudProviderTypes.AZURE,
-            () => {
-              return true;
-            },
-          ],
-          [Utils.DEFAULT, () => false]
+          [Utils.DEFAULT, () => true]
         ),
     ],
     [Utils.DEFAULT, () => false]

@@ -30,7 +30,6 @@ jest.mock('src/libs/ajax/billing/Billing');
 jest.mock('src/libs/ajax/firecloud/FirecloudBucket');
 jest.mock('src/libs/ajax/leonardo/Apps');
 jest.mock('src/libs/ajax/Metrics');
-jest.mock('src/libs/ajax/WorkspaceDataService');
 jest.mock('src/libs/ajax/workspaces/Workspaces');
 jest.mock('src/libs/ajax/DataRepo');
 jest.mock('src/libs/ajax/SamResources');

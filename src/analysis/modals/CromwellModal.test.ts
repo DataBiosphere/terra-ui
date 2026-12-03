@@ -1,12 +1,12 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { h } from 'react-hyperscript-helpers';
-import { Apps, AppsAjaxContract } from 'src/libs/ajax/leonardo/Apps';
+import { AppAjaxContract, Apps, AppsAjaxContract } from 'src/libs/ajax/leonardo/Apps';
 import { Metrics, MetricsContract } from 'src/libs/ajax/Metrics';
 import { asMockedFn, partial, renderWithAppContexts as render } from 'src/testing/test-utils';
-import { defaultAzureWorkspace } from 'src/testing/workspace-fixtures';
+import { defaultGoogleWorkspace } from 'src/testing/workspace-fixtures';
 
-import { appAccessScopes, appToolLabels } from '../utils/tool-utils';
+import { appToolLabels } from '../utils/tool-utils';
 import { CromwellModal } from './CromwellModal';
 
 const onSuccess = jest.fn();
@@ -15,10 +15,6 @@ const defaultAppsImpl: AppsAjaxContract = {
   list: jest.fn(),
   listWithoutProject: jest.fn(),
   app: jest.fn(),
-  listAppsV2: jest.fn(),
-  createAppV2: jest.fn(),
-  deleteAppV2: jest.fn(),
-  getAppV2: jest.fn(),
 };
 
 const defaultCromwellProps = {
@@ -26,7 +22,8 @@ const defaultCromwellProps = {
   onError: () => {},
   onSuccess,
   apps: [],
-  workspace: defaultAzureWorkspace,
+  appDataDisks: [],
+  workspace: defaultGoogleWorkspace,
   isOpen: true,
   onExited: () => {},
 };
@@ -43,16 +40,17 @@ jest.mock(
   })
 );
 
-function createAppV2Func() {
+function mockCreateApp() {
   const createFunc = jest.fn();
+  const appFunc = jest.fn(() => partial<AppAjaxContract>({ create: createFunc }));
   asMockedFn(Apps).mockImplementation(
     (): AppsAjaxContract => ({
       ...defaultAppsImpl,
-      createAppV2: createFunc,
+      app: appFunc,
     })
   );
   asMockedFn(Metrics).mockImplementation(() => partial<MetricsContract>({ captureEvent: jest.fn() }));
-  return createFunc;
+  return { appFunc, createFunc };
 }
 
 describe('CromwellModal', () => {
@@ -64,10 +62,10 @@ describe('CromwellModal', () => {
     screen.getByText('Create');
   });
 
-  it('Use new WORKFLOW apps when feature flag is enabled', async () => {
+  it('Creates a Cromwell app in the Google project', async () => {
     // Arrange
     const user = userEvent.setup();
-    const createFunc = createAppV2Func();
+    const { appFunc, createFunc } = mockCreateApp();
 
     // Act
     render(h(CromwellModal, defaultCromwellProps));
@@ -75,17 +73,14 @@ describe('CromwellModal', () => {
     const createButton = screen.getByText('Create');
     await user.click(createButton);
 
+    // Assert
+    expect(appFunc).toHaveBeenCalledWith(defaultGoogleWorkspace.workspace.googleProject, expect.anything());
     expect(createFunc).toHaveBeenCalledWith(
-      expect.anything(),
-      defaultAzureWorkspace.workspace.workspaceId,
-      appToolLabels.WORKFLOWS_APP,
-      appAccessScopes.WORKSPACE_SHARED
-    );
-    expect(createFunc).toHaveBeenCalledWith(
-      expect.anything(),
-      defaultAzureWorkspace.workspace.workspaceId,
-      appToolLabels.CROMWELL_RUNNER_APP,
-      appAccessScopes.USER_PRIVATE
+      expect.objectContaining({
+        appType: appToolLabels.CROMWELL,
+        namespace: defaultGoogleWorkspace.workspace.namespace,
+        workspaceName: defaultGoogleWorkspace.workspace.name,
+      })
     );
     expect(onSuccess).toHaveBeenCalled();
   });
