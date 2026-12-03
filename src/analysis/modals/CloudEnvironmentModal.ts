@@ -5,7 +5,6 @@ import { Component, div, h, hr, img, span } from 'react-hyperscript-helpers';
 import { AppErrorModal } from 'src/analysis/modals/AppErrorModal';
 import { AzureComputeModalBase } from 'src/analysis/modals/ComputeModal/AzureComputeModal/AzureComputeModal';
 import { GcpComputeModalBase } from 'src/analysis/modals/ComputeModal/GcpComputeModal/GcpComputeModal';
-import { CromwellModalBase } from 'src/analysis/modals/CromwellModal';
 import { GalaxyModalBase } from 'src/analysis/modals/GalaxyModal';
 import { RuntimeErrorModal } from 'src/analysis/modals/RuntimeErrorModal';
 import { appLauncherTabName } from 'src/analysis/runtime-common-text';
@@ -24,7 +23,6 @@ import {
 } from 'src/analysis/utils/runtime-utils';
 import {
   appToolLabels,
-  appTools,
   getToolsToDisplayForCloudProvider,
   isAppToolLabel,
   isPauseSupported,
@@ -37,7 +35,6 @@ import { Clickable, spinnerOverlay } from 'src/components/common';
 import { icon } from 'src/components/icons';
 import ModalDrawer from 'src/components/ModalDrawer';
 import TitleBar from 'src/components/TitleBar';
-import cromwellImg from 'src/images/cromwell-logo.png';
 import galaxyLogo from 'src/images/galaxy-logo.svg';
 import jupyterLogo from 'src/images/jupyter-logo-long.png';
 import rstudioBioLogo from 'src/images/r-bio-logo.svg';
@@ -56,7 +53,6 @@ import * as Nav from 'src/libs/nav';
 import { useCancellation, useStore } from 'src/libs/react-utils';
 import { cookieReadyStore } from 'src/libs/state';
 import * as Utils from 'src/libs/utils';
-import { cromwellLinkProps } from 'src/workflows-app/utils/app-utils';
 import { BaseWorkspace, cloudProviderTypes, getCloudProviderFromWorkspace } from 'src/workspaces/utils';
 
 const titleId = 'cloud-env-modal';
@@ -365,7 +361,6 @@ export const CloudEnvironmentModal = ({
       [runtimeToolLabels.Jupyter, () => jupyterLogo],
       [appToolLabels.GALAXY, () => galaxyLogo],
       [runtimeToolLabels.RStudio, () => rstudioBioLogo],
-      [appToolLabels.CROMWELL, () => cromwellImg],
       [runtimeToolLabels.JupyterLab, () => jupyterLogo]
     );
 
@@ -437,19 +432,6 @@ export const CloudEnvironmentModal = ({
               Metrics(signal).captureEvent(Events.applicationLaunch, { app: 'Galaxy' });
             },
             ...Utils.newTabLinkPropsWithReferrer,
-          };
-        },
-      ],
-      [
-        appToolLabels.CROMWELL,
-        () => {
-          return {
-            ...baseProps,
-            ...cromwellLinkProps({ app }),
-            onClick: () => {
-              onDismiss();
-              Metrics(signal).captureEvent(Events.applicationLaunch, { app: appTools.CROMWELL.label });
-            },
           };
         },
       ],
@@ -549,7 +531,6 @@ export const CloudEnvironmentModal = ({
       [runtimeToolLabels.Jupyter, () => renderComputeModal(runtimeToolLabels.Jupyter)],
       [runtimeToolLabels.RStudio, () => renderComputeModal(runtimeToolLabels.RStudio)],
       [appToolLabels.GALAXY, () => renderAppModal(GalaxyModalBase, appToolLabels.GALAXY)],
-      [appToolLabels.CROMWELL, () => renderAppModal(CromwellModalBase, appToolLabels.CROMWELL)],
       [Utils.DEFAULT, renderDefaultPage]
     );
 
@@ -568,7 +549,6 @@ export const CloudEnvironmentModal = ({
     [runtimeToolLabels.Jupyter, () => 675],
     [runtimeToolLabels.RStudio, () => 675],
     [appToolLabels.GALAXY, () => 675],
-    [appToolLabels.CROMWELL, () => 675],
     [runtimeToolLabels.JupyterLab, () => 675],
     [Utils.DEFAULT, () => 430]
   );

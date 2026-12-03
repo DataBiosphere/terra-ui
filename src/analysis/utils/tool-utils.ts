@@ -3,9 +3,7 @@ import { code } from 'react-hyperscript-helpers';
 import { FileExtension, getExtension } from 'src/analysis/utils/file-utils';
 import { App } from 'src/libs/ajax/leonardo/models/app-models';
 import { isRuntime, Runtime } from 'src/libs/ajax/leonardo/models/runtime-models';
-import { isCromwellAppVisible } from 'src/libs/config';
-import * as Utils from 'src/libs/utils';
-import { CloudProvider, cloudProviderTypes } from 'src/workspaces/utils';
+import { CloudProvider } from 'src/workspaces/utils';
 
 export type RuntimeToolLabel = 'Jupyter' | 'RStudio' | 'JupyterLab';
 export type AppToolLabel = 'GALAXY' | 'CROMWELL' | 'WDS' | 'WORKFLOWS_APP' | 'CROMWELL_RUNNER_APP';
@@ -157,7 +155,7 @@ export const cloudRuntimeTools = {
 } as const satisfies Record<CloudProvider, readonly RuntimeTool[]>;
 
 export const cloudAppTools = {
-  GCP: [Galaxy, Cromwell],
+  GCP: [Galaxy],
   AZURE: [],
 } as const satisfies Record<CloudProvider, readonly AppTool[]>;
 
@@ -183,9 +181,7 @@ export const getPatternFromRuntimeTool = (toolLabel: RuntimeToolLabel): string =
 };
 
 export const getToolsToDisplayForCloudProvider = (cloudProvider: CloudProvider): readonly Tool[] =>
-  _.remove((tool: Tool) => isToolHidden(tool.label, cloudProvider))(
-    (cloudRuntimeTools[cloudProvider] as readonly Tool[]).concat(cloudAppTools[cloudProvider] as readonly Tool[])
-  );
+  (cloudRuntimeTools[cloudProvider] as readonly Tool[]).concat(cloudAppTools[cloudProvider] as readonly Tool[]);
 
 export const toolToExtensionMap: Record<ToolLabel, FileExtension> = _.flow(
   _.filter('ext'),
@@ -224,19 +220,6 @@ export const allAppTypes: AppToolLabel[] = _.flow(_.map('label'), _.compact)(app
 
 export const isPauseSupported = (toolLabel: ToolLabel): boolean =>
   !_.find((tool: AppTool | RuntimeTool) => tool.label === toolLabel)(tools)?.isPauseUnsupported;
-
-export const isToolHidden = (toolLabel: ToolLabel, cloudProvider: CloudProvider): boolean =>
-  Utils.cond(
-    [
-      toolLabel === appToolLabels.CROMWELL,
-      () =>
-        Utils.cond(
-          [cloudProvider === cloudProviderTypes.GCP, () => !isCromwellAppVisible()],
-          [Utils.DEFAULT, () => true]
-        ),
-    ],
-    [Utils.DEFAULT, () => false]
-  );
 
 export type MountPoint = '/home/rstudio' | '/home/jupyter' | '/home/jupyter/persistent_disk';
 

@@ -4,7 +4,6 @@ import React, { Fragment, ReactElement, useState } from 'react';
 import { div, h, h2, hr, img, span } from 'react-hyperscript-helpers';
 import { AzureComputeModalBase } from 'src/analysis/modals/ComputeModal/AzureComputeModal/AzureComputeModal';
 import { GcpComputeModalBase } from 'src/analysis/modals/ComputeModal/GcpComputeModal/GcpComputeModal';
-import { CromwellModalBase } from 'src/analysis/modals/CromwellModal';
 import { GalaxyModalBase } from 'src/analysis/modals/GalaxyModal';
 import { WarningTitle } from 'src/analysis/modals/WarningTitle';
 import { AnalysisFileStore } from 'src/analysis/useAnalysisFiles';
@@ -22,7 +21,6 @@ import {
   getToolLabelFromCloudEnv,
   getToolLabelFromFileExtension,
   isAppToolLabel,
-  isToolHidden,
   runtimeToolLabels,
   runtimeTools,
   Tool,
@@ -35,7 +33,6 @@ import Dropzone from 'src/components/Dropzone';
 import { icon } from 'src/components/icons';
 import ModalDrawer from 'src/components/ModalDrawer';
 import TitleBar from 'src/components/TitleBar';
-import cromwellImg from 'src/images/cromwell-logo.png';
 import galaxyLogo from 'src/images/galaxy-logo.svg';
 import jupyterLogoLong from 'src/images/jupyter-logo-long.png';
 import rstudioBioLogo from 'src/images/r-bio-logo.svg';
@@ -199,8 +196,7 @@ export const AnalysisModal = withDisplayName('AnalysisModal')(
         currentTool,
         [runtimeToolLabels.Jupyter, renderComputeModal],
         [runtimeToolLabels.RStudio, renderComputeModal],
-        [appToolLabels.GALAXY, () => renderAppModal(GalaxyModalBase, appToolLabels.GALAXY)],
-        [appToolLabels.CROMWELL, () => renderAppModal(CromwellModalBase, appToolLabels.CROMWELL)]
+        [appToolLabels.GALAXY, () => renderAppModal(GalaxyModalBase, appToolLabels.GALAXY)]
       );
 
     const getAzureEnvironmentView = () =>
@@ -265,12 +261,10 @@ export const AnalysisModal = withDisplayName('AnalysisModal')(
 
     const currentApps: Record<AvailableAppToolLabel, App | undefined> = {
       GALAXY: currentApp(appToolLabels.GALAXY),
-      CROMWELL: currentApp(appToolLabels.CROMWELL),
     };
 
     const appDisabledMessages: Record<AvailableAppToolLabel, string> = {
       GALAXY: 'You already have a Galaxy environment',
-      CROMWELL: 'You already have a Cromwell instance',
     };
 
     const toolImages: Record<AvailableAppToolLabel | AvailableRuntimeToolLabel, ReactElement<'img'>> = {
@@ -282,52 +276,47 @@ export const AnalysisModal = withDisplayName('AnalysisModal')(
         style: _.merge(styles.image, { width: 111 }),
       }),
       GALAXY: img({ src: galaxyLogo, alt: 'Create new Galaxy app', style: _.merge(styles.image, { width: 139 }) }),
-      CROMWELL: img({ src: cromwellImg, alt: 'Create new Cromwell app', style: styles.image }),
     };
 
-    const runtimeToolButtons = availableRuntimeTools.map((runtimeTool) => {
-      return !isToolHidden(runtimeTool.label, cloudProvider)
-        ? h(
-            Clickable,
-            {
-              style: styles.toolCard,
-              disabled: loading,
-              tooltip: loading ? 'Loading' : runtimeTool.label,
-              onClick: () => {
-                setCurrentToolObj(runtimeTool);
-                setFileExt(runtimeTool.defaultExt);
-                enterNextViewMode(runtimeTool.label);
-              },
-              hover: styles.hover,
-              key: runtimeTool.label,
-            },
-            [toolImages[runtimeTool.label]]
-          )
-        : '';
-    });
+    const runtimeToolButtons = availableRuntimeTools.map((runtimeTool) =>
+      h(
+        Clickable,
+        {
+          style: styles.toolCard,
+          disabled: loading,
+          tooltip: loading ? 'Loading' : runtimeTool.label,
+          onClick: () => {
+            setCurrentToolObj(runtimeTool);
+            setFileExt(runtimeTool.defaultExt);
+            enterNextViewMode(runtimeTool.label);
+          },
+          hover: styles.hover,
+          key: runtimeTool.label,
+        },
+        [toolImages[runtimeTool.label]]
+      )
+    );
 
     const appToolButtons = availableAppTools.map((appTool) => {
       const currentApp = currentApps[appTool.label];
-      return !isToolHidden(appTool.label, cloudProvider)
-        ? h(
-            Clickable,
-            {
-              style: {
-                opacity: currentApp ? '0.5' : '1',
-                ...styles.toolCard,
-              },
-              onClick: () => {
-                setCurrentToolObj(appTool);
-                enterNextViewMode(appTool.label);
-              },
-              hover: !currentApp ? styles.hover : undefined,
-              disabled: !!currentApp || loading,
-              tooltip: (currentApp && appDisabledMessages[appTool.label]) || (loading && 'Loading') || '',
-              key: appTool.label,
-            },
-            [toolImages[appTool.label]]
-          )
-        : '';
+      return h(
+        Clickable,
+        {
+          style: {
+            opacity: currentApp ? '0.5' : '1',
+            ...styles.toolCard,
+          },
+          onClick: () => {
+            setCurrentToolObj(appTool);
+            enterNextViewMode(appTool.label);
+          },
+          hover: !currentApp ? styles.hover : undefined,
+          disabled: !!currentApp || loading,
+          tooltip: (currentApp && appDisabledMessages[appTool.label]) || (loading && 'Loading') || '',
+          key: appTool.label,
+        },
+        [toolImages[appTool.label]]
+      );
     });
 
     const renderToolButtons = () =>
