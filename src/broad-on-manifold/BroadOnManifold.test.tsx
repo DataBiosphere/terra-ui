@@ -227,6 +227,25 @@ describe('Broad on Manifold handoff page metrics', () => {
   });
 });
 
+describe('Choosing a platform page metrics', () => {
+  it.each([
+    { link: 'Get started with Manifold', event: Events.broadOnManifoldViewProjects },
+    { link: 'Go to Terra workspaces', event: Events.broadOnManifoldViewWorkspaces },
+  ])('records a click on $link', async ({ link, event }) => {
+    const { captureEvent } = setUp();
+    const user = userEvent.setup();
+    render(<ChoosingAPlatform />);
+
+    const element = screen.getByRole('link', { name: link });
+    // jsdom can't follow links to other pages
+    element.addEventListener('click', (e) => e.preventDefault());
+    await user.click(element);
+
+    expect(captureEvent).toHaveBeenCalledTimes(1);
+    expect(captureEvent).toHaveBeenCalledWith(event, { source: 'comparePage' });
+  });
+});
+
 describe('getBroadOnManifoldDocLinks', () => {
   it("puts DUOS first and drops Terra's support link, which moves into the Terra card", () => {
     const links = getBroadOnManifoldDocLinks(brands.terra.docLinks);
