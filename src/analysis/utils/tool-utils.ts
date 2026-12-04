@@ -3,7 +3,6 @@ import { code } from 'react-hyperscript-helpers';
 import { FileExtension, getExtension } from 'src/analysis/utils/file-utils';
 import { App } from 'src/libs/ajax/leonardo/models/app-models';
 import { isRuntime, Runtime } from 'src/libs/ajax/leonardo/models/runtime-models';
-import { isCromwellAppVisible } from 'src/libs/config';
 import * as Utils from 'src/libs/utils';
 import { CloudProvider, cloudProviderTypes } from 'src/workspaces/utils';
 
@@ -163,7 +162,7 @@ export const cloudRuntimeTools = {
 } as const satisfies Record<CloudProvider, readonly RuntimeTool[]>;
 
 export const cloudAppTools = {
-  GCP: [Galaxy, Cromwell],
+  GCP: [Galaxy],
   AZURE: [Cromwell],
 } as const satisfies Record<CloudProvider, readonly AppTool[]>;
 
@@ -237,7 +236,8 @@ export const isToolHidden = (toolLabel: ToolLabel, cloudProvider: CloudProvider)
       toolLabel === appToolLabels.CROMWELL,
       () =>
         Utils.cond(
-          [cloudProvider === cloudProviderTypes.GCP, () => !isCromwellAppVisible()],
+          // Leonardo does not support CROMWELL apps on GCP.
+          [cloudProvider === cloudProviderTypes.GCP, () => true],
           [
             cloudProvider === cloudProviderTypes.AZURE,
             () => {
