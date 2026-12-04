@@ -93,10 +93,11 @@ const googleSnapshotFixture: Snapshot = {
 
 interface SetupOptions {
   queryParams: { [key: string]: unknown };
+  validateImport?: WorkspacesAjaxContract['validateImport'];
 }
 
 const setup = async (opts: SetupOptions) => {
-  const { queryParams } = opts;
+  const { queryParams, validateImport = jest.fn(async (url: string) => ({ url })) } = opts;
 
   asMockedFn(DataRepo).mockReturnValue(
     partial<DataRepoContract>({
@@ -145,6 +146,7 @@ const setup = async (opts: SetupOptions) => {
   asMockedFn(Metrics).mockReturnValue(partial<MetricsContract>({ captureEvent: jest.fn() }));
   asMockedFn(Workspaces).mockReturnValue(
     partial<WorkspacesAjaxContract>({
+      validateImport,
       workspace: getWorkspaceApi,
     })
   );
@@ -158,6 +160,7 @@ const setup = async (opts: SetupOptions) => {
   await waitFor(() => {
     expect(screen.queryByTestId('loading-spinner')).toBeNull();
     expect(screen.queryByText('Loading...')).toBeNull();
+    expect(screen.queryByText('Checking your manifest.')).toBeNull();
   });
 
   return {
@@ -213,6 +216,51 @@ describe('ImportData', () => {
         );
 
         expect(importJob).toHaveBeenCalledWith(importUrl, 'pfb', null);
+      });
+    });
+
+    describe('PFB manifests', () => {
+      const manifestUrl = 'https://example.com/path/to/manifest.json';
+
+      it('validates the manifest before showing the workspace step', async () => {
+        // Arrange
+        const validateImport = jest.fn(async (url: string) => ({ url }));
+
+        // Act
+        await setup({ queryParams: { format: 'pfbManifest', url: manifestUrl }, validateImport });
+
+        // Assert
+        expect(validateImport).toHaveBeenCalledWith(manifestUrl, 'pfbmanifest');
+        expect(screen.getByText(selectExistingWorkspacePrompt, { exact: false })).toBeInTheDocument();
+      });
+
+      it('shows the reason and no workspace step when the manifest is rejected', async () => {
+        // Arrange
+        const validateImport = jest.fn(async () => {
+          throw new Response('{"message":"Manifest lists no PFB files"}', { status: 400 });
+        });
+
+        // Act
+        await setup({ queryParams: { format: 'pfbmanifest', url: manifestUrl }, validateImport });
+
+        // Assert
+        expect(screen.getByText('Invalid import request.')).toBeInTheDocument();
+        expect(
+          screen.getByText('This manifest cannot be imported: Manifest lists no PFB files', { exact: false })
+        ).toBeInTheDocument();
+        expect(screen.queryByText(selectExistingWorkspacePrompt, { exact: false })).toBeNull();
+      });
+
+      it('does not submit an import job yet', async () => {
+        // Arrange
+        const user = userEvent.setup();
+        const { importJob } = await setup({ queryParams: { format: 'pfbmanifest', url: manifestUrl } });
+
+        // Act
+        await importIntoExistingWorkspace(user, defaultGoogleWorkspace.workspace.name);
+
+        // Assert
+        expect(importJob).not.toHaveBeenCalled();
       });
     });
 

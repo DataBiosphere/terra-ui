@@ -2,9 +2,15 @@ import { delay } from '@terra-ui-packages/core-utils';
 import { useEffect, useState } from 'react';
 import { DataRepo, Snapshot } from 'src/libs/ajax/DataRepo';
 import { SamResources } from 'src/libs/ajax/SamResources';
+import { Workspaces } from 'src/libs/ajax/workspaces/Workspaces';
 import { useRoute } from 'src/libs/nav';
 
-import { FileImportRequest, ImportRequest, TDRSnapshotExportImportRequest } from './import-types';
+import {
+  FileImportRequest,
+  ImportRequest,
+  PFBManifestImportRequest,
+  TDRSnapshotExportImportRequest,
+} from './import-types';
 
 type QueryParams = { [key: string]: unknown };
 
@@ -126,12 +132,60 @@ const getTDRSnapshotExportImportRequest = async (queryParams: QueryParams): Prom
   };
 };
 
+/**
+ * Remove query strings from any URLs in a message.
+ * A manifest URL is pre-signed: its query string is the credential,
+ * so it is sensitive.
+ */
+export const stripUrlQueryStrings = (message: string): string =>
+  message.replace(/(https?:\/\/[^\s?#"']+)[?#][^\s"']*/g, '$1');
+
+/**
+ * Turn a failed validate call into an error to show the user.
+ * A 400 carries Orchestration's reason; anything else is reported without detail.
+ */
+const getManifestValidationError = async (error: unknown): Promise<Error> => {
+  if (error instanceof Response && error.status === 400) {
+    const body = await error.text();
+    let reason = body;
+    try {
+      reason = JSON.parse(body).message ?? body;
+    } catch {
+      // Not JSON: use the body as it is.
+    }
+    if (reason) {
+      return new Error(`This manifest cannot be imported: ${stripUrlQueryStrings(reason)}`);
+    }
+  }
+  return new Error('Unable to check the manifest. Try again later.');
+};
+
+/**
+ * Parse a PFB manifest import request and validate it before the user picks a workspace.
+ * If validation fails, the error is shown in place of the import form, so the import cannot proceed.
+ */
+const getPfbManifestImportRequest = async (queryParams: QueryParams): Promise<PFBManifestImportRequest> => {
+  const url = requireUrl(queryParams.url, 'URL');
+  try {
+    await Workspaces().validateImport(url.toString(), 'pfbmanifest');
+  } catch (error: unknown) {
+    throw await getManifestValidationError(error);
+  }
+  return { type: 'pfbmanifest', url };
+};
+
 export const getImportRequest = (queryParams: QueryParams): Promise<ImportRequest> => {
   const format = getFormat(queryParams);
 
   switch (format) {
     case 'pfb':
       return Promise.resolve(getFileImportRequest(queryParams, 'pfb'));
+    case 'pfbmanifest':
+      /*
+      Unlike the other options, PFB Manifest URL is actually validated by cWDS
+      before the user picks or creates a workspace.
+       */
+      return getPfbManifestImportRequest(queryParams);
     case 'bagit':
       return Promise.resolve(getFileImportRequest(queryParams, 'bagit'));
     case 'entitiesjson':
@@ -153,11 +207,12 @@ export type UseImportRequestResult =
  */
 const messages = {
   tdrexport: 'Preparing your snapshot for import.',
+  pfbmanifest: 'Checking your manifest.',
 };
 
 export const useImportRequest = (): UseImportRequestResult => {
   const { query } = useRoute();
-  const message = messages[query.format];
+  const message = messages[String(query.format ?? '').toLowerCase()];
 
   const [result, setResult] = useState<UseImportRequestResult>({ status: 'Loading', message });
   useEffect(() => {
