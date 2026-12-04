@@ -8,7 +8,8 @@ import { FirecloudBucket, FirecloudBucketAjaxContract } from 'src/libs/ajax/fire
 import { Metrics, MetricsContract } from 'src/libs/ajax/Metrics';
 import { SamResources, SamResourcesContract } from 'src/libs/ajax/SamResources';
 import { WorkspaceContract, Workspaces, WorkspacesAjaxContract } from 'src/libs/ajax/workspaces/Workspaces';
-import { useRoute } from 'src/libs/nav';
+import { goToPath, useRoute } from 'src/libs/nav';
+import { asyncImportJobStore } from 'src/libs/state';
 import { asMockedFn, MockedFn, partial, renderWithAppContexts as render, SelectHelper } from 'src/testing/test-utils';
 import { defaultAzureWorkspace, defaultGoogleWorkspace } from 'src/testing/workspace-fixtures';
 import { useWorkspaces } from 'src/workspaces/common/state/useWorkspaces';
@@ -93,10 +94,11 @@ const googleSnapshotFixture: Snapshot = {
 
 interface SetupOptions {
   queryParams: { [key: string]: unknown };
+  validateImport?: WorkspacesAjaxContract['validateImport'];
 }
 
 const setup = async (opts: SetupOptions) => {
-  const { queryParams } = opts;
+  const { queryParams, validateImport = jest.fn(async (url: string) => ({ url })) } = opts;
 
   asMockedFn(DataRepo).mockReturnValue(
     partial<DataRepoContract>({
@@ -145,6 +147,7 @@ const setup = async (opts: SetupOptions) => {
   asMockedFn(Metrics).mockReturnValue(partial<MetricsContract>({ captureEvent: jest.fn() }));
   asMockedFn(Workspaces).mockReturnValue(
     partial<WorkspacesAjaxContract>({
+      validateImport,
       workspace: getWorkspaceApi,
     })
   );
@@ -158,6 +161,7 @@ const setup = async (opts: SetupOptions) => {
   await waitFor(() => {
     expect(screen.queryByTestId('loading-spinner')).toBeNull();
     expect(screen.queryByText('Loading...')).toBeNull();
+    expect(screen.queryByText('Checking your manifest.')).toBeNull();
   });
 
   return {
@@ -213,6 +217,59 @@ describe('ImportData', () => {
         );
 
         expect(importJob).toHaveBeenCalledWith(importUrl, 'pfb', null);
+      });
+    });
+
+    describe('PFB manifests', () => {
+      const manifestUrl = 'https://example.com/path/to/manifest.json';
+
+      it('validates the manifest before showing the workspace step', async () => {
+        // Arrange
+        const validateImport = jest.fn(async (url: string) => ({ url }));
+
+        // Act
+        await setup({ queryParams: { format: 'pfbManifest', url: manifestUrl }, validateImport });
+
+        // Assert
+        expect(validateImport).toHaveBeenCalledWith(manifestUrl, 'pfbmanifest');
+        expect(screen.getByText(selectExistingWorkspacePrompt, { exact: false })).toBeInTheDocument();
+      });
+
+      it('shows the reason and no workspace step when the manifest is rejected', async () => {
+        // Arrange
+        const validateImport = jest.fn(async () => {
+          throw new Response('{"message":"Manifest lists no PFB files"}', { status: 400 });
+        });
+
+        // Act
+        await setup({ queryParams: { format: 'pfbmanifest', url: manifestUrl }, validateImport });
+
+        // Assert
+        expect(screen.getByText('Invalid import request.')).toBeInTheDocument();
+        expect(
+          screen.getByText('This manifest cannot be imported: Manifest lists no PFB files', { exact: false })
+        ).toBeInTheDocument();
+        expect(screen.queryByText(selectExistingWorkspacePrompt, { exact: false })).toBeNull();
+      });
+
+      it('submits one pfbmanifest import job and tracks it', async () => {
+        // Arrange
+        const user = userEvent.setup();
+        asyncImportJobStore.set([]);
+        const { getWorkspaceApi, importJob } = await setup({
+          queryParams: { format: 'pfbmanifest', url: manifestUrl },
+        });
+
+        // Act
+        await importIntoExistingWorkspace(user, defaultGoogleWorkspace.workspace.name);
+
+        // Assert
+        const { namespace, name } = defaultGoogleWorkspace.workspace;
+        expect(getWorkspaceApi).toHaveBeenCalledWith(namespace, name);
+        expect(importJob).toHaveBeenCalledTimes(1);
+        expect(importJob).toHaveBeenCalledWith(manifestUrl, 'pfbmanifest', null);
+        expect(asyncImportJobStore.get()).toEqual([{ targetWorkspace: { namespace, name }, jobId: 'new-job' }]);
+        expect(goToPath).toHaveBeenCalledWith('workspace-data', { namespace, name });
       });
     });
 

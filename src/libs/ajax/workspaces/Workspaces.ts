@@ -167,6 +167,19 @@ export const Workspaces = (signal?: AbortSignal) => ({
     return response.json();
   },
 
+  /**
+   * Check an import URL before a workspace is chosen. Orchestration passes it to cWDS, which checks
+   * the URL and, for a PFB manifest, that the manifest can be read and lists at least one PFB.
+   * Rejects with the Response on failure; a 400 carries the reason.
+   */
+  validateImport: async (url: string, filetype: string): Promise<{ url: string }> => {
+    const res = await fetchOrchestration(
+      'api/import/validate',
+      _.mergeAll([authOpts(), jsonBody({ url, filetype }), { signal, method: 'POST' }])
+    );
+    return res.json();
+  },
+
   workspace: (namespace: string, name: string) => {
     const root = `workspaces/${namespace}/${name}`;
     const mcPath = `${root}/methodconfigs`;
