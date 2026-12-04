@@ -1,6 +1,6 @@
 import { Snapshot } from 'src/libs/ajax/DataRepo';
 
-import { PFBImportRequest, TDRSnapshotExportImportRequest } from '../import-types';
+import { PFBImportRequest, PFBManifestImportRequest, TDRSnapshotExportImportRequest } from '../import-types';
 
 /**
  * TDR import requests
@@ -76,3 +76,17 @@ export const biodataCatalystPfbImportRequests: PFBImportRequest[] = [
 ];
 
 export const genericPfbImportRequest: PFBImportRequest = { type: 'pfb', url: new URL('https://example.com/file.pfb') };
+
+/**
+ * PFB manifest import requests
+ */
+
+export const genericPfbManifestImportRequest: PFBManifestImportRequest = {
+  type: 'pfbmanifest',
+  url: new URL('https://example.com/manifest.json'),
+};
+
+export const biodataCatalystPfbManifestImportRequest: PFBManifestImportRequest = {
+  type: 'pfbmanifest',
+  url: new URL('https://gen3-biodatacatalyst-nhlbi-nih-gov-pfb-export.s3.amazonaws.com/export_manifest.json'),
+};
