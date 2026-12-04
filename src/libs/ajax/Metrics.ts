@@ -65,7 +65,9 @@ export const Metrics = (signal?: AbortSignal) => {
           ),
           headers: { 'Content-Type': 'application/json' },
         },
-        { signal, method: 'POST' },
+        // keepalive lets the request finish when the click being recorded navigates away, such as a same-tab link to
+        // another site; otherwise the browser cancels it as the page unloads.
+        { signal, method: 'POST', keepalive: true },
       ])
     );
   };

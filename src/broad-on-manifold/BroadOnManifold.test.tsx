@@ -175,6 +175,77 @@ describe('LandingProductCards', () => {
   });
 });
 
+describe('LandingProductCards metrics', () => {
+  it('records that the user was shown the cards once, not on every render', () => {
+    const { captureEvent } = setUp();
+
+    const { rerender } = render(<LandingProductCards needsBillingProject={false} />);
+    rerender(<LandingProductCards needsBillingProject />);
+
+    expect(captureEvent).toHaveBeenCalledTimes(1);
+    expect(captureEvent).toHaveBeenCalledWith(Events.broadOnManifoldProductCardsView, { source: 'landingPage' });
+  });
+
+  it.each([
+    { link: 'View Workspaces', event: Events.broadOnManifoldViewWorkspaces },
+    { link: 'View Manifold projects', event: Events.broadOnManifoldViewProjects },
+    { link: 'Request Cost Object Approval', event: Events.broadOnManifoldRequestCostObject },
+    { link: 'Compare Terra and Manifold', event: Events.broadOnManifoldHelpMeChoose },
+  ])('records a click on $link', async ({ link, event }) => {
+    const { captureEvent } = setUp();
+    const user = userEvent.setup();
+    render(<LandingProductCards needsBillingProject={false} />);
+    captureEvent.mockClear();
+
+    const element = screen.getByRole('link', { name: link });
+    // jsdom can't follow links to other pages
+    element.addEventListener('click', (e) => e.preventDefault());
+    await user.click(element);
+
+    expect(captureEvent).toHaveBeenCalledTimes(1);
+    expect(captureEvent).toHaveBeenCalledWith(event, { source: 'landingPage' });
+  });
+});
+
+describe('Broad on Manifold handoff page metrics', () => {
+  it.each([
+    { link: 'Sign in to Broad on Manifold', event: Events.broadOnManifoldSignIn },
+    { link: 'Request Cost Object Approval', event: Events.broadOnManifoldRequestCostObject },
+    { link: 'Compare them', event: Events.broadOnManifoldHelpMeChoose },
+  ])('records a click on $link', async ({ link, event }) => {
+    const { captureEvent } = setUp();
+    const user = userEvent.setup();
+    render(<BroadOnManifold />);
+
+    const element = screen.getByRole('link', { name: link });
+    // jsdom can't follow links to other pages
+    element.addEventListener('click', (e) => e.preventDefault());
+    await user.click(element);
+
+    expect(captureEvent).toHaveBeenCalledTimes(1);
+    expect(captureEvent).toHaveBeenCalledWith(event, { source: 'handoffPage' });
+  });
+});
+
+describe('Choosing a platform page metrics', () => {
+  it.each([
+    { link: 'Get started with Manifold', event: Events.broadOnManifoldViewProjects },
+    { link: 'Go to Terra workspaces', event: Events.broadOnManifoldViewWorkspaces },
+  ])('records a click on $link', async ({ link, event }) => {
+    const { captureEvent } = setUp();
+    const user = userEvent.setup();
+    render(<ChoosingAPlatform />);
+
+    const element = screen.getByRole('link', { name: link });
+    // jsdom can't follow links to other pages
+    element.addEventListener('click', (e) => e.preventDefault());
+    await user.click(element);
+
+    expect(captureEvent).toHaveBeenCalledTimes(1);
+    expect(captureEvent).toHaveBeenCalledWith(event, { source: 'comparePage' });
+  });
+});
+
 describe('getBroadOnManifoldDocLinks', () => {
   it("puts DUOS first and drops Terra's support link, which moves into the Terra card", () => {
     const links = getBroadOnManifoldDocLinks(brands.terra.docLinks);
