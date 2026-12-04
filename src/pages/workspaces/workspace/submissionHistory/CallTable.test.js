@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import _ from 'lodash/fp';
 import { h } from 'react-hyperscript-helpers';
+import { collapseCromwellStatus } from 'src/components/job-common';
 import CallTable, {
   callDisplayName,
   callType,
@@ -10,7 +11,6 @@ import CallTable, {
   scatterStatusCounts,
 } from 'src/pages/workspaces/workspace/submissionHistory/CallTable';
 import { renderWithAppContexts as render } from 'src/testing/test-utils';
-import { collapseCromwellStatus } from 'src/workflows-app/components/job-common';
 
 describe('makeBatchJobUrl', () => {
   it('builds a GCP Batch console URL from a full Batch resource-name jobId', () => {

@@ -39,7 +39,6 @@ import * as WorkflowView from 'src/pages/workspaces/workspace/workflows/Workflow
 import * as Dashboard from 'src/pages/workspaces/WorkspaceDashboard';
 import * as PrivacyPolicy from 'src/registration/privacy-policy/PrivacyPolicy';
 import * as TermsOfService from 'src/registration/terms-of-service/TermsOfServicePage';
-import * as WorkflowsApp from 'src/workflows-app/routes';
 import * as Data from 'src/workspace-data/Data';
 
 /*
@@ -81,7 +80,6 @@ const routes = _.flatten([
   UploadData.navPaths,
   FeaturePreviews.navPaths,
   WorkspaceFiles.navPaths,
-  WorkflowsApp.navPaths,
   SignOutPage.navPaths,
   Support.navPaths,
   WorkflowsLibrary.navPaths,

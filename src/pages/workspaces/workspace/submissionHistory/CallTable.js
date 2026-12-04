@@ -5,13 +5,12 @@ import { div, h, input, label, span } from 'react-hyperscript-helpers';
 import { AutoSizer } from 'react-virtualized';
 import { bucketBrowserUrl } from 'src/auth/auth';
 import { Clickable, Link, Select } from 'src/components/common';
-import { makeCromwellStatusLine, makeStatusLine, statusType } from 'src/components/job-common';
+import { collapseCromwellStatus, makeCromwellStatusLine, makeStatusLine, statusType } from 'src/components/job-common';
 import { FlexTable, Sortable, tableHeight, TextCell, TooltipCell } from 'src/components/table';
 import colors from 'src/libs/colors';
 import * as Utils from 'src/libs/utils';
 import CallCacheWizard from 'src/pages/workspaces/workspace/submissionHistory/CallCacheWizard';
 import { FailuresModal } from 'src/pages/workspaces/workspace/submissionHistory/FailuresViewer';
-import { collapseCromwellStatus } from 'src/workflows-app/components/job-common';
 
 /* FILTER UTILITY FUNCTIONS */
 export const taskNameFilter = (searchText) => {

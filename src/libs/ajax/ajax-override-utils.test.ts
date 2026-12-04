@@ -111,6 +111,5 @@ describe('mountAjaxOverrideUtils', () => {
     expect(window.ajaxOverrideUtils.makeError).toBeDefined();
     expect(window.ajaxOverrideUtils.makeSuccess).toBeDefined();
     expect(window.ajaxOverrideUtils.mapJsonBody).toBeDefined();
-    expect(window.ajaxOverrideUtils.overrideAppsWithLocalWDS).toBeDefined();
   });
 });

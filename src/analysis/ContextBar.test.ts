@@ -41,24 +41,6 @@ jest.mock(
   })
 );
 
-type AppUtilsExports = typeof import('src/analysis/utils/app-utils');
-jest.mock(
-  'src/analysis/utils/app-utils',
-  (): AppUtilsExports => ({
-    ...jest.requireActual('src/analysis/utils/app-utils'),
-    doesWorkspaceSupportCromwellAppForUser: jest.fn(),
-  })
-);
-
-type ToolUtilsExports = typeof import('src/analysis/utils/tool-utils');
-jest.mock(
-  'src/analysis/utils/tool-utils',
-  (): ToolUtilsExports => ({
-    ...jest.requireActual('src/analysis/utils/tool-utils'),
-    isToolHidden: jest.fn(),
-  })
-);
-
 // Mocking for terminalLaunchLink using Nav.getLink
 type NavExports = typeof import('src/libs/nav');
 jest.mock(

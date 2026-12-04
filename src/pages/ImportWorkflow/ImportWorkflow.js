@@ -8,20 +8,15 @@ import { ValidatedInput } from 'src/components/input';
 import { TopBar } from 'src/components/TopBar';
 import WDLViewer from 'src/components/WDLViewer';
 import importBackground from 'src/images/hex-import-background.svg';
-import { Apps } from 'src/libs/ajax/leonardo/Apps';
 import { Metrics } from 'src/libs/ajax/Metrics';
-import { useMetricsEvent } from 'src/libs/ajax/metrics/useMetrics';
-import { Cbas } from 'src/libs/ajax/workflows-app/Cbas';
 import colors from 'src/libs/colors';
 import { withErrorReporting } from 'src/libs/error';
 import Events, { extractWorkspaceDetails } from 'src/libs/events';
 import * as Nav from 'src/libs/nav';
 import { useCancellation } from 'src/libs/react-utils';
-import { getTerraUser } from 'src/libs/state';
 import * as Style from 'src/libs/style';
 import * as Utils from 'src/libs/utils';
 import { workflowNameValidation } from 'src/libs/workflow-utils';
-import { resolveRunningCromwellAppUrl } from 'src/workflows-app/utils/app-utils';
 import { isGoogleWorkspaceInfo } from 'src/workspaces/utils';
 import validate from 'validate.js';
 
@@ -57,11 +52,6 @@ const styles = {
   },
 };
 
-const MethodSource = Object.freeze({
-  GitHub: 'GitHub',
-  Dockstore: 'Dockstore',
-});
-
 export const ImportWorkflow = ({ path, version, source }) => {
   const [isBusy, setIsBusy] = useState(false);
   const [confirmOverwriteInWorkspace, setConfirmOverwriteInWorkspace] = useState();
@@ -69,44 +59,6 @@ export const ImportWorkflow = ({ path, version, source }) => {
 
   const signal = useCancellation();
   const { wdl, status: wdlStatus } = useDockstoreWdl({ path, version, isTool: source === 'dockstoretools' });
-
-  const { captureEvent } = useMetricsEvent();
-
-  const importToAzureCromwellApp = async (workspace) => {
-    const { name, namespace, workspaceId } = workspace;
-    const appUrls = await Apps(signal)
-      .listAppsV2(workspaceId)
-      .then((apps) => resolveRunningCromwellAppUrl(apps, getTerraUser()?.email));
-
-    if (appUrls) {
-      const postRequestBody = {
-        method_name: workflowName,
-        method_description: null,
-        method_source: MethodSource.Dockstore,
-        method_version: version,
-        method_url: path,
-        method_input_mappings: [],
-        method_output_mappings: [],
-      };
-
-      captureEvent(Events.workflowsAppImport, {
-        ...extractWorkspaceDetails(workspace),
-        workflowSource: MethodSource.Dockstore,
-        workflowName,
-        workflowUrl: path,
-        importPage: 'ImportWorkflow',
-      });
-
-      const res = await Cbas(signal).methods.post(appUrls.cbasUrl, postRequestBody);
-      const methodId = res.method_id;
-
-      Nav.goToPath('workspace-workflows-app', { name, namespace, methodId });
-    } else {
-      throw new Error(
-        'Error identifying a unique and valid Cromwell App. Cromwell Apps are valid if they were created by the current user in the workspace and are in a Running state.'
-      );
-    }
-  };
 
   const doImport = _.flow(
     Utils.withBusyState(setIsBusy),
@@ -129,11 +81,7 @@ export const ImportWorkflow = ({ path, version, source }) => {
         void Metrics(signal).captureEvent(Events.workflowImport, { ...eventData, success: true });
         Nav.goToPath('workflow', { namespace, name, workflowNamespace: namespace, workflowName });
       } else {
-        if (workspace.createdBy !== getTerraUser()?.email) {
-          throw new Error('Currently only a workspace creator can import workflow to their Azure workspace.');
-        }
-
-        await importToAzureCromwellApp(workspace);
+        throw new Error('Workflows can be imported only into Google workspaces.');
       }
     } catch (error) {
       if (error.status === 409) {

@@ -1,4 +1,3 @@
-import { FetchFn } from '@terra-ui-packages/data-client-core';
 import _ from 'lodash/fp';
 import { withRetryAfterReloadingExpiredAuthToken } from 'src/auth/auth-fetch';
 import { withAppIdentifier } from 'src/libs/ajax/fetch/fetch-core';
@@ -85,9 +84,6 @@ export const fetchGoogleForms = _.flow(
   withCancellation,
   (wrappedFetch) => (url, options) => wrappedFetch(url, _.merge(options, { mode: 'no-cors' }))
 )(fetch);
-
-export const fetchWDS = (wdsProxyUrlRoot: string): FetchFn =>
-  _.flow(withUrlPrefix(`${wdsProxyUrlRoot.replace(/\/$/, '')}/`), withRetryAfterReloadingExpiredAuthToken)(fetchOk);
 
 export const fetchFromProxy = (proxyUrlRoot) =>
   _.flow(withUrlPrefix(`${proxyUrlRoot}/`), withRetryAfterReloadingExpiredAuthToken)(fetchOk);

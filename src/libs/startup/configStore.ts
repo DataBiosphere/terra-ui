@@ -9,9 +9,6 @@ export type AppConfigSettings = typeof import('src/../public/config.json') & {
    */
   buildTimestamp: string | number;
 
-  cbasUrlRoot: string;
-  cromwellUrlRoot: string;
-  wdsUrlRoot: string;
   brand: string;
   workspaceId?: string;
   googleClientId?: string;

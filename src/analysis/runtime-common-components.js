@@ -157,17 +157,16 @@ export function PeriodicCookieSetter() {
   return null;
 }
 
-export async function setAzureCookieOnUrl(signal, proxyUrl, forApp) {
+export async function setAzureCookieOnUrl(signal, proxyUrl) {
   await Runtimes(signal).azureProxy(proxyUrl).setAzureCookie();
-  if (forApp) azureCookieReadyStore.update(_.set('readyForApp', true));
-  else azureCookieReadyStore.update(_.set('readyForRuntime', true));
+  azureCookieReadyStore.update(_.set('readyForRuntime', true));
 }
 
-export function PeriodicAzureCookieSetter({ proxyUrl, forApp = false }) {
+export function PeriodicAzureCookieSetter({ proxyUrl }) {
   const signal = useCancellation();
   usePollingEffect(
     withErrorIgnoring(async () => {
-      await setAzureCookieOnUrl(signal, proxyUrl, forApp);
+      await setAzureCookieOnUrl(signal, proxyUrl);
     }),
     { ms: 5 * 60 * 1000, leading: true }
   );
