@@ -1,7 +1,7 @@
 import { FetchFn } from '@terra-ui-packages/data-client-core';
 import { authOpts } from 'src/auth/auth-session';
 import { fetchLeo } from 'src/libs/ajax/ajax-common';
-import { Runtimes } from 'src/libs/ajax/leonardo/Runtimes';
+import { isTerraJupyterImage, Runtimes } from 'src/libs/ajax/leonardo/Runtimes';
 import { asMockedFn } from 'src/testing/test-utils';
 
 const mockWatchWithAuth = jest.fn();
@@ -53,6 +53,11 @@ jest.mock('src/auth/auth-session', (): AuthSessionExports => {
 
   return mocks;
 });
+
+jest.mock('src/libs/config', () => ({
+  ...jest.requireActual('src/libs/config'),
+  getConfig: jest.fn().mockReturnValue({ googleClientId: 'test-client-id', devUrlRoot: 'https://dev.example.com' }),
+}));
 
 describe('Runtimes ajax', () => {
   const mockFetchLeo = jest.fn();
@@ -136,5 +141,54 @@ describe('Runtimes ajax', () => {
         expect.anything()
       );
     }
+  });
+
+  // jsdom runs on localhost, so the request uses devUrlRoot.
+  const iframeExtensionUrl = 'https://dev.example.com/jupyter-iframe-extension.js';
+  it.each([
+    {
+      toolDockerImage: 'us.gcr.io/broad-dsp-gcr-public/terra-jupyter-gatk:2.3.6',
+      expectedNbExtensions: { 'saturn-iframe-extension': iframeExtensionUrl },
+    },
+    {
+      toolDockerImage: 'us.gcr.io/my-project/custom-image:1.0.0',
+      expectedNbExtensions: { 'saturn-iframe-extension': iframeExtensionUrl },
+    },
+    {
+      toolDockerImage: 'us.gcr.io/broad-dsp-gcr-public/terra-jupyter:1.0.0',
+      expectedNbExtensions: {},
+    },
+  ])(
+    'should send the expected nbExtensions when creating a GCP runtime with image $toolDockerImage',
+    async ({ toolDockerImage, expectedNbExtensions }) => {
+      // Arrange
+      mockFetchLeo.mockClear();
+
+      // Act
+      await Runtimes(signal).runtime('test-project', 'runtime1').create({ toolDockerImage });
+
+      // Assert
+      expect(mockFetchLeo).toHaveBeenCalledWith('api/google/v1/runtimes/test-project/runtime1', expect.anything());
+      const body = JSON.parse(mockFetchLeo.mock.calls[0][1].body);
+      expect(body.toolDockerImage).toBe(toolDockerImage);
+      expect(body.userJupyterExtensionConfig.nbExtensions).toEqual(expectedNbExtensions);
+    }
+  );
+});
+
+describe('isTerraJupyterImage', () => {
+  it.each([
+    { imageUrl: 'us.gcr.io/broad-dsp-gcr-public/terra-jupyter:1.0.0', expected: true },
+    { imageUrl: 'us.gcr.io/broad-dsp-gcr-public/terra-jupyter', expected: true },
+    { imageUrl: 'us.gcr.io/broad-dsp-gcr-public/terra-jupyter@sha256:abc123', expected: true },
+    { imageUrl: 'us.gcr.io/broad-dsp-gcr-public/terra-jupyter:1.0.0@sha256:abc123', expected: true },
+    { imageUrl: 'us.gcr.io/broad-dsp-gcr-public/terra-jupyter-python:1.1.5', expected: false },
+    { imageUrl: 'us.gcr.io/broad-dsp-gcr-public/terra-jupyter-gatk:2.3.6', expected: false },
+    { imageUrl: 'us.gcr.io/my-project/terra-jupyter:1.0.0', expected: false },
+    { imageUrl: 'terra-jupyter:1.0.0', expected: false },
+    { imageUrl: '', expected: false },
+    { imageUrl: undefined, expected: false },
+  ])('returns $expected for $imageUrl', ({ imageUrl, expected }) => {
+    expect(isTerraJupyterImage(imageUrl)).toBe(expected);
   });
 });
