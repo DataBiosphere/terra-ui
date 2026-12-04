@@ -8,7 +8,8 @@ import { FirecloudBucket, FirecloudBucketAjaxContract } from 'src/libs/ajax/fire
 import { Metrics, MetricsContract } from 'src/libs/ajax/Metrics';
 import { SamResources, SamResourcesContract } from 'src/libs/ajax/SamResources';
 import { WorkspaceContract, Workspaces, WorkspacesAjaxContract } from 'src/libs/ajax/workspaces/Workspaces';
-import { useRoute } from 'src/libs/nav';
+import { goToPath, useRoute } from 'src/libs/nav';
+import { asyncImportJobStore } from 'src/libs/state';
 import { asMockedFn, MockedFn, partial, renderWithAppContexts as render, SelectHelper } from 'src/testing/test-utils';
 import { defaultAzureWorkspace, defaultGoogleWorkspace } from 'src/testing/workspace-fixtures';
 import { useWorkspaces } from 'src/workspaces/common/state/useWorkspaces';
@@ -251,16 +252,24 @@ describe('ImportData', () => {
         expect(screen.queryByText(selectExistingWorkspacePrompt, { exact: false })).toBeNull();
       });
 
-      it('does not submit an import job yet', async () => {
+      it('submits one pfbmanifest import job and tracks it', async () => {
         // Arrange
         const user = userEvent.setup();
-        const { importJob } = await setup({ queryParams: { format: 'pfbmanifest', url: manifestUrl } });
+        asyncImportJobStore.set([]);
+        const { getWorkspaceApi, importJob } = await setup({
+          queryParams: { format: 'pfbmanifest', url: manifestUrl },
+        });
 
         // Act
         await importIntoExistingWorkspace(user, defaultGoogleWorkspace.workspace.name);
 
         // Assert
-        expect(importJob).not.toHaveBeenCalled();
+        const { namespace, name } = defaultGoogleWorkspace.workspace;
+        expect(getWorkspaceApi).toHaveBeenCalledWith(namespace, name);
+        expect(importJob).toHaveBeenCalledTimes(1);
+        expect(importJob).toHaveBeenCalledWith(manifestUrl, 'pfbmanifest', null);
+        expect(asyncImportJobStore.get()).toEqual([{ targetWorkspace: { namespace, name }, jobId: 'new-job' }]);
+        expect(goToPath).toHaveBeenCalledWith('workspace-data', { namespace, name });
       });
     });
 

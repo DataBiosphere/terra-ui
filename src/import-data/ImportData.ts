@@ -24,6 +24,7 @@ import {
   EntitiesImportRequest,
   ImportRequest,
   PFBImportRequest,
+  PFBManifestImportRequest,
   TDRSnapshotExportImportRequest,
   TemplateWorkspaceInfo,
 } from './import-types';
@@ -57,11 +58,15 @@ export const ImportData = (props: ImportDataProps): ReactNode => {
     void loadTemplateWorkspaces();
   });
 
-  const importPFB = async (importRequest: PFBImportRequest, workspace: WorkspaceInfo) => {
+  /**
+   * Start an import job for a PFB or a PFB manifest. A manifest is one job however many PFBs it lists, so both are
+   * submitted, tracked and polled the same way. The request type is the Orchestration filetype.
+   */
+  const importPFB = async (importRequest: PFBImportRequest | PFBManifestImportRequest, workspace: WorkspaceInfo) => {
     const { namespace, name } = workspace;
     const { jobId } = await Workspaces()
       .workspace(namespace, name)
-      .importJob(importRequest.url.toString(), 'pfb', null);
+      .importJob(importRequest.url.toString(), importRequest.type, null);
     const newJob: GCPAsyncImportJob = {
       targetWorkspace: { namespace, name },
       jobId,
@@ -99,11 +104,9 @@ export const ImportData = (props: ImportDataProps): ReactNode => {
   )(async (workspace: WorkspaceInfo) => {
     switch (importRequest.type) {
       case 'pfb':
+      case 'pfbmanifest':
         await importPFB(importRequest, workspace);
         break;
-      case 'pfbmanifest':
-        // TODO Next PR for import multiple PFB
-        throw new Error('Importing a PFB manifest is not available yet.');
       case 'bagit':
         await importBagit(importRequest, workspace);
         break;
