@@ -420,7 +420,6 @@ export const getCostDisplayForTool = (
       toolLabel === appToolLabels.GALAXY,
       () => (app ? `${getAppStatusForDisplay(app.status)} ${Utils.formatUSD(getGalaxyComputeCost(app))}/hr` : ''),
     ],
-    [toolLabel === appToolLabels.CROMWELL, () => ''], // We will determine what to put here later
     [
       toolLabel === currentRuntimeToolLabel,
       () =>

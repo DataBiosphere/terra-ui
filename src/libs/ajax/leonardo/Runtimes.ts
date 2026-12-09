@@ -60,6 +60,21 @@ const getNormalizedComputeRegion = (config: RawRuntimeConfig): NormalizedCompute
   return regionNotFoundPlaceholder as NormalizedComputeRegion;
 };
 
+const terraJupyterImageName = 'us.gcr.io/broad-dsp-gcr-public/terra-jupyter';
+
+/**
+ * Returns true if the image URL refers to the terra-jupyter image (any tag or digest).
+ * Images with a different name (e.g. terra-jupyter-python) do not match.
+ */
+export const isTerraJupyterImage = (imageUrl: string | undefined | null): boolean => {
+  if (!imageUrl) return false;
+  const nameWithTag = imageUrl.split('@')[0];
+  const lastSlash = nameWithTag.lastIndexOf('/');
+  const lastColon = nameWithTag.lastIndexOf(':');
+  const name = lastColon > lastSlash ? nameWithTag.slice(0, lastColon) : nameWithTag;
+  return name === terraJupyterImageName;
+};
+
 export type RuntimesHelperDeps = {
   v1Api: LeoRuntimesV1DataClient;
 };
@@ -79,11 +94,14 @@ export const makeRuntimesHelper = (deps: RuntimesHelperDeps) => (signal?: AbortS
           labels: { saturnAutoCreated: 'true', saturnVersion: version },
           defaultClientId: getConfig().googleClientId,
           userJupyterExtensionConfig: {
-            nbExtensions: {
-              'saturn-iframe-extension': `${
-                window.location.hostname === 'localhost' ? getConfig().devUrlRoot : window.location.origin
-              }/jupyter-iframe-extension.js`,
-            },
+            // terra-jupyter images do not support nbextensions; they ship their own iframe extension.
+            nbExtensions: isTerraJupyterImage(options?.toolDockerImage)
+              ? {}
+              : {
+                  'saturn-iframe-extension': `${
+                    window.location.hostname === 'localhost' ? getConfig().devUrlRoot : window.location.origin
+                  }/jupyter-iframe-extension.js`,
+                },
             labExtensions: {},
             serverExtensions: {},
             combinedExtensions: {},

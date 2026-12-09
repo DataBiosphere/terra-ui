@@ -17,34 +17,17 @@ jest.mock('src/libs/ajax/leonardo/Runtimes', () => {
 });
 
 describe('setAzureCookieOnUrl', () => {
-  it('when forApp is true, sets cookie at "readyForApp"', async () => {
+  it('sets cookie at "readyForRuntime"', async () => {
     // Arrange
     azureCookieReadyStore.reset();
-    const forApp = true;
     const url = 'https://app.terra.bio/#workspaces';
 
     // Act
-    await setAzureCookieOnUrl(undefined, url, forApp);
-
-    // Assert
-    expect(mockSetAzureCookie).toHaveBeenCalled();
-    expect(azureCookieReadyStore.get().readyForApp).toBe(true);
-    expect(azureCookieReadyStore.get().readyForRuntime).toBe(false);
-  });
-
-  it('when forApp is false, sets cookie at "readyForRuntime"', async () => {
-    // Arrange
-    azureCookieReadyStore.reset();
-    const forApp = false;
-    const url = 'https://app.terra.bio/#workspaces';
-
-    // Act
-    await setAzureCookieOnUrl(null, url, forApp);
+    await setAzureCookieOnUrl(null, url);
 
     // Assert
     expect(mockSetAzureCookie).toHaveBeenCalled();
     expect(azureCookieReadyStore.get().readyForRuntime).toBe(true);
-    expect(azureCookieReadyStore.get().readyForApp).toBe(false);
   });
 
   it('should call setAzureCookieOnUrl on cookie setter render', () => {

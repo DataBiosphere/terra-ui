@@ -8,7 +8,6 @@ import { renderWithAppContexts as render } from 'src/testing/test-utils';
 
 import ImportStatus from './ImportStatus';
 
-jest.mock('src/libs/ajax/WorkspaceDataService');
 jest.mock('src/libs/ajax/workspaces/Workspaces');
 
 jest.mock('src/libs/notifications');

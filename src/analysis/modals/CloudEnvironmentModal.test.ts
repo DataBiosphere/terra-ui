@@ -64,13 +64,6 @@ jest.mock('src/analysis/modals/ComputeModal/GcpComputeModal/GcpComputeModal', ()
     GcpComputeModalBase: (_obj: any) => stubReactModal({ modalName: 'GcpComputeModalBase' }),
   };
 });
-type CromwellComputeModalExports = typeof import('src/analysis/modals/CromwellModal');
-jest.mock('src/analysis/modals/CromwellModal', (): CromwellComputeModalExports => {
-  return {
-    ...jest.requireActual('src/analysis/modals/CromwellModal'),
-    CromwellModalBase: (_obj: any) => stubReactModal({ modalName: 'CromwellModalBase' }),
-  };
-});
 type GalaxyComputeModalExports = typeof import('src/analysis/modals/GalaxyModal');
 jest.mock('src/analysis/modals/GalaxyModal', (): GalaxyComputeModalExports => {
   return {

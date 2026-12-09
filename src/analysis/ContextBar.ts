@@ -14,7 +14,7 @@ import { CSSProperties, Fragment, useState } from 'react';
 import { br, div, h, img, span } from 'react-hyperscript-helpers';
 import { CloudEnvironmentModal } from 'src/analysis/modals/CloudEnvironmentModal';
 import { appLauncherTabName } from 'src/analysis/runtime-common-text';
-import { doesWorkspaceSupportCromwellAppForUser, getCurrentApp } from 'src/analysis/utils/app-utils';
+import { getCurrentApp } from 'src/analysis/utils/app-utils';
 import {
   getCostDisplayForDisk,
   getCostDisplayForTool,
@@ -25,17 +25,10 @@ import {
 } from 'src/analysis/utils/cost-utils';
 import { getCurrentAppDataDisk, getCurrentPersistentDisk } from 'src/analysis/utils/disk-utils';
 import { getCurrentRuntime } from 'src/analysis/utils/runtime-utils';
-import {
-  appToolLabels,
-  appTools,
-  isToolHidden,
-  runtimeToolLabels,
-  toolLabelDisplays,
-} from 'src/analysis/utils/tool-utils';
+import { appToolLabels, appTools, runtimeToolLabels, toolLabelDisplays } from 'src/analysis/utils/tool-utils';
 import { Clickable } from 'src/components/common';
 import { icon } from 'src/components/icons';
 import { getRegionInfo } from 'src/components/region-common';
-import cromwellImg from 'src/images/cromwell-logo.png'; // To be replaced by something square
 import galaxyLogo from 'src/images/galaxy-project-logo-square.png';
 import jupyterLogo from 'src/images/jupyter-logo.svg';
 import rstudioSquareLogo from 'src/images/rstudio-logo-square.png';
@@ -51,12 +44,7 @@ import * as Nav from 'src/libs/nav';
 import * as Style from 'src/libs/style';
 import * as Utils from 'src/libs/utils';
 import { StorageDetails } from 'src/workspaces/common/state/useWorkspace';
-import {
-  BaseWorkspace,
-  getCloudProviderFromWorkspace,
-  isAzureWorkspace,
-  isGoogleWorkspace,
-} from 'src/workspaces/utils';
+import { BaseWorkspace, isAzureWorkspace, isGoogleWorkspace } from 'src/workspaces/utils';
 
 const contextBarStyles: { [label: string]: CSSProperties } = {
   contextBarContainer: {
@@ -111,7 +99,6 @@ export const ContextBar = ({
     currentRuntimeTool === runtimeToolLabels.Jupyter && currentRuntime && currentRuntime.status !== 'Error';
   const terminalLaunchLink = Nav.getLink(appLauncherTabName, { namespace, name, application: 'terminal' });
   const canCompute = !!(workspace?.canCompute || runtimes?.length);
-  const cloudProvider = getCloudProviderFromWorkspace(workspace);
 
   // Azure workspace containers' armRegionName can be used directly in cost-utils as the computeRegion
   const computeRegion = Utils.cond(
@@ -134,7 +121,6 @@ export const ContextBar = ({
       toolLabel,
       [runtimeToolLabels.Jupyter, () => img({ src: jupyterLogo, style: { height: 45, width: 45 }, alt: '' })],
       [appToolLabels.GALAXY, () => img({ src: galaxyLogo, style: { height: 40, width: 40 }, alt: '' })],
-      [appToolLabels.CROMWELL, () => img({ src: cromwellImg, style: { width: 45 }, alt: '' })],
       [runtimeToolLabels.RStudio, () => img({ src: rstudioSquareLogo, style: { height: 45, width: 45 }, alt: '' })],
       [runtimeToolLabels.JupyterLab, () => img({ src: jupyterLogo, style: { height: 45, width: 45 }, alt: '' })]
     );
@@ -196,21 +182,13 @@ export const ContextBar = ({
 
   const getEnvironmentStatusIcons = () => {
     const galaxyApp = getCurrentApp(appTools.GALAXY.label, apps);
-    const cromwellAppObject = getCurrentApp(appTools.CROMWELL.label, apps);
-
-    const cromwellApp =
-      !isToolHidden(appTools.CROMWELL.label, cloudProvider) &&
-      cromwellAppObject &&
-      doesWorkspaceSupportCromwellAppForUser(workspace?.workspace, cloudProvider, appTools.CROMWELL.label);
 
     return h(Fragment, [
       ...(currentRuntime ? [getIconForTool(currentRuntimeTool, currentRuntime.status)] : []),
       ...(galaxyApp ? [getIconForTool(appToolLabels.GALAXY, galaxyApp.status)] : []),
-      ...(cromwellApp ? [getIconForTool(appToolLabels.CROMWELL, cromwellAppObject.status)] : []),
     ]);
   };
 
-  // This excludes cromwellapp in the calculation.
   const getTotalToolAndDiskCostDisplay = () => {
     const galaxyApp = getCurrentApp(appTools.GALAXY.label, apps);
     const galaxyDisk = getCurrentAppDataDisk(appTools.GALAXY.label, apps, appDataDisks, name);

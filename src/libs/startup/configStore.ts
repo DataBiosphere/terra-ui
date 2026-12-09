@@ -9,14 +9,10 @@ export type AppConfigSettings = typeof import('src/../public/config.json') & {
    */
   buildTimestamp: string | number;
 
-  cbasUrlRoot: string;
-  cromwellUrlRoot: string;
-  wdsUrlRoot: string;
   brand: string;
   workspaceId?: string;
   googleClientId?: string;
   isAxeEnabled?: boolean;
-  isCromwellAppVisible?: boolean;
   /** Base URL of the Broad on Manifold instance; set only where its entry points should show */
   broadOnManifoldUrl?: string;
 };

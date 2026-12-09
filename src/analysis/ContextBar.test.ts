@@ -4,7 +4,6 @@ import { div, h } from 'react-hyperscript-helpers';
 import { galaxyDisk, galaxyRunning } from 'src/analysis/_testData/testData';
 import { ContextBar, ContextBarProps } from 'src/analysis/ContextBar';
 import { CloudEnvironmentModal } from 'src/analysis/modals/CloudEnvironmentModal';
-import { doesWorkspaceSupportCromwellAppForUser } from 'src/analysis/utils/app-utils';
 import {
   getGalaxyComputeCost,
   getGalaxyDiskCost,
@@ -12,24 +11,17 @@ import {
   getRuntimeCost,
   runtimeConfigCost,
 } from 'src/analysis/utils/cost-utils';
-import { appToolLabels, isToolHidden, runtimeToolLabels } from 'src/analysis/utils/tool-utils';
+import { appToolLabels, runtimeToolLabels } from 'src/analysis/utils/tool-utils';
 import { MenuTrigger } from 'src/components/PopupTrigger';
-import { App, ListAppItem } from 'src/libs/ajax/leonardo/models/app-models';
 import { NormalizedComputeRegion } from 'src/libs/ajax/leonardo/models/runtime-config-models';
 import { ListRuntimeItem, Runtime, runtimeStatuses } from 'src/libs/ajax/leonardo/models/runtime-models';
 import { PersistentDisk } from 'src/libs/ajax/leonardo/providers/LeoDiskProvider';
 import { Runtimes, RuntimesAjaxContract } from 'src/libs/ajax/leonardo/Runtimes';
 import { Metrics, MetricsContract } from 'src/libs/ajax/Metrics';
 import { defaultAzureMachineType, defaultAzureRegion } from 'src/libs/azure-utils';
-import { isCromwellAppVisible } from 'src/libs/config';
 import * as Utils from 'src/libs/utils';
 import { asMockedFn, renderWithAppContexts as render } from 'src/testing/test-utils';
-import {
-  defaultAzureWorkspace,
-  defaultGoogleBucketOptions,
-  defaultGoogleWorkspace,
-} from 'src/testing/workspace-fixtures';
-import { cloudProviderTypes } from 'src/workspaces/utils';
+import { defaultGoogleBucketOptions, defaultGoogleWorkspace } from 'src/testing/workspace-fixtures';
 
 const GALAXY_COMPUTE_COST = 10;
 const GALAXY_DISK_COST = 1;
@@ -46,24 +38,6 @@ jest.mock(
     getPersistentDiskCostHourly: jest.fn(),
     getRuntimeCost: jest.fn(),
     runtimeConfigCost: jest.fn(),
-  })
-);
-
-type AppUtilsExports = typeof import('src/analysis/utils/app-utils');
-jest.mock(
-  'src/analysis/utils/app-utils',
-  (): AppUtilsExports => ({
-    ...jest.requireActual('src/analysis/utils/app-utils'),
-    doesWorkspaceSupportCromwellAppForUser: jest.fn(),
-  })
-);
-
-type ToolUtilsExports = typeof import('src/analysis/utils/tool-utils');
-jest.mock(
-  'src/analysis/utils/tool-utils',
-  (): ToolUtilsExports => ({
-    ...jest.requireActual('src/analysis/utils/tool-utils'),
-    isToolHidden: jest.fn(),
   })
 );
 
@@ -95,15 +69,6 @@ jest.mock(
   (): CloudEnvironmentModalExports => ({
     ...jest.requireActual('src/analysis/modals/CloudEnvironmentModal'),
     CloudEnvironmentModal: jest.fn(),
-  })
-);
-
-type ConfigExports = typeof import('src/libs/config');
-jest.mock(
-  'src/libs/config',
-  (): ConfigExports => ({
-    ...jest.requireActual('src/libs/config'),
-    isCromwellAppVisible: jest.fn(),
   })
 );
 
@@ -141,95 +106,6 @@ beforeEach(() => {
 afterEach(() => {
   jest.clearAllMocks();
 });
-
-const cromwellRunning: App = {
-  workspaceId: null,
-  accessScope: null,
-  appName: 'terra-app-83f46705-524c-4fc8-xcyc-97fdvcfby14f',
-  appType: 'CROMWELL',
-  auditInfo: {
-    creator: 'cahrens@gmail.com',
-    createdDate: '2021-11-28T20:28:01.998494Z',
-    destroyedDate: null,
-    dateAccessed: '2021-11-28T20:28:01.998494Z',
-  },
-  cloudContext: {
-    cloudProvider: cloudProviderTypes.GCP,
-    cloudResource: 'terra-test-e4000484',
-  },
-  diskName: 'saturn-pd-026594ac-d829-423d-a8df-55fe36f5b4e8',
-  errors: [],
-  kubernetesRuntimeConfig: { numNodes: 1, machineType: 'n1-highmem-8', autoscalingEnabled: false },
-  labels: {},
-  proxyUrls: {
-    'cromwell-service':
-      'https://leonardo-fiab.dsde-dev.broadinstitute.org/fd0cfbb14f/cromwell-service/swagger/cromwell.yaml',
-  },
-  status: 'RUNNING',
-  region: 'us-central1',
-};
-
-const cromwellDisk: PersistentDisk = {
-  auditInfo: {
-    creator: 'cahrens@gmail.com',
-    createdDate: '2021-11-26T20:19:13.162484Z',
-    destroyedDate: null,
-    dateAccessed: '2021-11-29T20:19:14.114Z',
-  },
-  blockSize: 4096,
-  diskType: {
-    value: 'pd-standard',
-    label: 'Standard',
-    regionToPricesName: 'monthlyStandardDiskPrice',
-  },
-  cloudContext: {
-    cloudProvider: cloudProviderTypes.GCP,
-    cloudResource: 'terra-test-e4000484',
-  },
-  id: 16,
-  labels: { saturnApplication: 'CROMWELL', saturnWorkspaceName: 'test-workspace' },
-  name: 'saturn-pd-026594ac-d829-423d-a8df-55fe36f5b4e8',
-  size: 500,
-  status: 'Ready',
-  zone: 'us-central1-a',
-};
-
-const cromwellOnAzureRunning: ListAppItem = {
-  workspaceId: null,
-  accessScope: null,
-  appName: 'test-cromwell-app',
-  diskName: null,
-  cloudContext: {
-    cloudProvider: 'AZURE',
-    cloudResource: 'path/to/cloud/resource',
-  },
-  kubernetesRuntimeConfig: {
-    numNodes: 1,
-    machineType: 'Standard_A2_v2',
-    autoscalingEnabled: false,
-  },
-  errors: [],
-  status: 'RUNNING',
-  proxyUrls: {
-    cbas: 'https://lz123.servicebus.windows.net/test-cromwell-app/cbas',
-    'cbas-ui': 'https://lz123.servicebus.windows.net/test-cromwell-app/',
-    cromwell: 'https://lz123.servicebus.windows.net/test-cromwell-app/cromwell',
-  },
-  auditInfo: {
-    creator: 'abc.testerson@gmail.com',
-    createdDate: '2023-01-18T23:28:47.605176Z',
-    destroyedDate: null,
-    dateAccessed: '2023-01-18T23:28:47.605176Z',
-  },
-  appType: 'CROMWELL',
-  labels: {
-    cloudContext: 'path/to/cloud/context',
-    appName: 'test-cromwell-app',
-    clusterServiceAccount: '/subscriptions/123/pet-101',
-    creator: 'abc.testerson@gmail.com',
-  },
-  region: 'us-central1',
-};
 
 const rstudioRuntime: ListRuntimeItem = {
   id: 76979,
@@ -390,12 +266,6 @@ const runtimeDisk: PersistentDisk = {
   },
 };
 
-const populatedAzureStorageOptions = {
-  azureContainerRegion: 'eastus',
-  azureContainerUrl: 'container-url',
-  azureContainerSasUrl: 'container-url?sas',
-};
-
 const contextBarProps: ContextBarProps = {
   runtimes: [],
   apps: [],
@@ -406,18 +276,6 @@ const contextBarProps: ContextBarProps = {
   refreshApps: () => Promise.resolve(),
   isLoadingCloudEnvironments: false,
   workspace: defaultGoogleWorkspace,
-};
-
-const contextBarPropsForAzure: ContextBarProps = {
-  runtimes: [],
-  apps: [],
-  appDataDisks: [],
-  persistentDisks: [],
-  refreshRuntimes: () => Promise.resolve(),
-  storageDetails: { ...defaultGoogleBucketOptions, ...populatedAzureStorageOptions },
-  refreshApps: () => Promise.resolve(),
-  isLoadingCloudEnvironments: false,
-  workspace: defaultAzureWorkspace,
 };
 
 describe('ContextBar - buttons', () => {
@@ -502,83 +360,6 @@ describe('ContextBar - buttons', () => {
     expect(getByText('Running $0.17/hr'));
     expect(getByText('Creating $0.20/hr'));
     expect(getByText('Disk $0.04/hr'));
-  });
-
-  it('will render a Cromwell button with a disabled Terminal Button', () => {
-    // Arrange
-    const rstudioGalaxyContextBarProps: ContextBarProps = {
-      ...contextBarProps,
-      apps: [cromwellRunning],
-      appDataDisks: [cromwellDisk],
-    };
-
-    asMockedFn(isCromwellAppVisible).mockReturnValue(true);
-    asMockedFn(doesWorkspaceSupportCromwellAppForUser).mockReturnValue(true);
-
-    // Act
-    const { getByText, getByLabelText, queryByTestId } = render(h(ContextBar, rstudioGalaxyContextBarProps));
-
-    // Assert
-    expect(getByText('Rate:'));
-    expect(getByText('$0.00'));
-    expect(getByLabelText('Environment Configuration'));
-    expect(queryByTestId('terminal-button-id')).not.toBeInTheDocument();
-    expect(getByLabelText(new RegExp(/Cromwell Environment/i)));
-  });
-
-  it('will render a Cromwell on Azure button with a disabled Terminal Button', () => {
-    // Arrange
-    const cromwellOnAzureContextBarProps: ContextBarProps = {
-      ...contextBarPropsForAzure,
-      apps: [cromwellOnAzureRunning],
-      appDataDisks: [],
-    };
-
-    asMockedFn(doesWorkspaceSupportCromwellAppForUser).mockReturnValue(true);
-
-    // Act
-    const { getByLabelText, queryByTestId } = render(h(ContextBar, cromwellOnAzureContextBarProps));
-
-    // Assert
-    expect(getByLabelText('Environment Configuration'));
-    expect(queryByTestId('terminal-button-id')).not.toBeInTheDocument();
-    expect(getByLabelText(new RegExp(/Cromwell Environment/i)));
-  });
-
-  it('will not render a Cromwell button if workspace is not supported for cromwell', () => {
-    // Arrange
-    const cromwellOnAzureContextBarProps: ContextBarProps = {
-      ...contextBarPropsForAzure,
-      apps: [cromwellOnAzureRunning],
-      appDataDisks: [],
-    };
-
-    asMockedFn(doesWorkspaceSupportCromwellAppForUser).mockReturnValue(false);
-
-    // Act
-    const { getByLabelText, queryByLabelText } = render(h(ContextBar, cromwellOnAzureContextBarProps));
-
-    // Assert
-    expect(getByLabelText('Environment Configuration'));
-    expect(queryByLabelText(new RegExp(/Cromwell Environment/i))).not.toBeInTheDocument();
-  });
-
-  it('will not render a cromwell button if it is hidden ', () => {
-    // Arrange
-    const cromwellOnAzureContextBarProps: ContextBarProps = {
-      ...contextBarPropsForAzure,
-      apps: [cromwellOnAzureRunning],
-      appDataDisks: [],
-    };
-
-    asMockedFn(isToolHidden).mockReturnValue(true);
-
-    // Act
-    const { getByLabelText, queryByLabelText } = render(h(ContextBar, cromwellOnAzureContextBarProps));
-
-    // Assert
-    expect(getByLabelText('Environment Configuration'));
-    expect(queryByLabelText(new RegExp(/Cromwell Environment/i))).not.toBeInTheDocument();
   });
 
   it('will render JupyterLab Environment button', () => {
