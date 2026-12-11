@@ -2,6 +2,8 @@ import { act, screen } from '@testing-library/react';
 import { h } from 'react-hyperscript-helpers';
 import { useIsBroadOnManifoldUser } from 'src/broad-on-manifold/broad-on-manifold-utils';
 import { Billing } from 'src/libs/ajax/billing/Billing';
+import { Metrics } from 'src/libs/ajax/Metrics';
+import Events from 'src/libs/events';
 import { authStore } from 'src/libs/state';
 import { LandingPage } from 'src/pages/LandingPage';
 import { renderWithAppContexts as render } from 'src/testing/test-utils';
@@ -12,6 +14,7 @@ jest.mock('src/broad-on-manifold/broad-on-manifold-utils', () => ({
 }));
 
 jest.mock('src/libs/ajax/billing/Billing');
+jest.mock('src/libs/ajax/Metrics');
 
 jest.mock('src/libs/nav', () => ({
   ...jest.requireActual('src/libs/nav'),
@@ -27,8 +30,12 @@ const signInWithBillingProjects = (projects) => {
 };
 
 describe('Landing Page (GCP)', () => {
+  const captureEvent = jest.fn();
+
   // Reset before rendering, not after: changing authStore while the page is still mounted updates it outside act().
   beforeEach(() => {
+    captureEvent.mockReset();
+    Metrics.mockReturnValue({ captureEvent });
     authStore.update((state) => ({ ...state, signInStatus: 'uninitialized' }));
     useIsBroadOnManifoldUser.mockReturnValue(false);
   });
@@ -127,5 +134,24 @@ describe('Landing Page (GCP)', () => {
     expect(screen.queryByText(billingBanner)).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Set up billing' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Manage billing' })).toHaveAttribute('href', 'billing');
+  });
+
+  it.each([
+    { shown: true, gate: true },
+    { shown: false, gate: false },
+    { shown: false, gate: undefined },
+  ])('records that the product cards were shown ($shown) when the Broad on Manifold check returns $gate', async ({ shown, gate }) => {
+    // Arrange
+    useIsBroadOnManifoldUser.mockReturnValue(gate);
+    signInWithBillingProjects([]);
+
+    // Act
+    await act(async () => {
+      render(h(LandingPage));
+    });
+
+    // Assert
+    const impressions = captureEvent.mock.calls.filter(([event]) => event === Events.broadOnManifoldProductCardsView);
+    expect(impressions).toHaveLength(shown ? 1 : 0);
   });
 });

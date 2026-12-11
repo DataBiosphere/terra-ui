@@ -3,7 +3,9 @@ import React, { CSSProperties, ReactNode } from 'react';
 import { manifoldColors, useIsBroadOnManifoldUser } from 'src/broad-on-manifold/broad-on-manifold-utils';
 import { BroadOnManifoldLayout } from 'src/broad-on-manifold/BroadOnManifoldLayout';
 import { fixedSpinnerOverlay } from 'src/components/common';
+import { Metrics } from 'src/libs/ajax/Metrics';
 import terraColors from 'src/libs/colors';
+import Events from 'src/libs/events';
 import * as Nav from 'src/libs/nav';
 import * as Style from 'src/libs/style';
 import * as Utils from 'src/libs/utils';
@@ -79,6 +81,9 @@ const ChoosingAPlatformPage = (): ReactNode => {
             <div>
               <ButtonPrimary
                 href={Nav.getLink('broad-on-manifold')}
+                onClick={() =>
+                  void Metrics().captureEvent(Events.broadOnManifoldViewProjects, { source: 'comparePage' })
+                }
                 style={{ padding: '0 1.5rem', textTransform: 'none' }}
               >
                 Get started with Manifold
@@ -89,7 +94,13 @@ const ChoosingAPlatformPage = (): ReactNode => {
             <h2 style={{ fontSize: 20, margin: 0 }}>Continuing an existing project?</h2>
             <div style={{ lineHeight: 1.5 }}>Keep working in your Terra workspaces.</div>
             <div>
-              <ButtonOutline href={Nav.getLink('workspaces')} style={{ padding: '0 1.5rem', textTransform: 'none' }}>
+              <ButtonOutline
+                href={Nav.getLink('workspaces')}
+                onClick={() =>
+                  void Metrics().captureEvent(Events.broadOnManifoldViewWorkspaces, { source: 'comparePage' })
+                }
+                style={{ padding: '0 1.5rem', textTransform: 'none' }}
+              >
                 Go to Terra workspaces
               </ButtonOutline>
             </div>

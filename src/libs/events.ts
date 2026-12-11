@@ -29,7 +29,10 @@ const eventsList = {
   analysisLaunch: 'analysis:launch',
   analysisToggleJupyterLabGCP: 'analysis:toggleJupyterLabGCP',
   billingProjectExpandWorkspace: 'billing:project:workspace:expand',
+  // Fired once each time a user on the Broad on Manifold list is shown the landing page's product cards
+  broadOnManifoldProductCardsView: 'broadOnManifold:productCards:view',
   broadOnManifoldViewProjects: 'broadOnManifold:viewProjects:click',
+  broadOnManifoldViewWorkspaces: 'broadOnManifold:viewWorkspaces:click',
   broadOnManifoldHelpMeChoose: 'broadOnManifold:helpMeChoose:click',
   broadOnManifoldSignIn: 'broadOnManifold:signIn:click',
   broadOnManifoldRequestCostObject: 'broadOnManifold:requestCostObject:click',
