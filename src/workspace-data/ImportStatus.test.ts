@@ -76,6 +76,31 @@ describe('ImportStatus', () => {
         message: 'There has been an error.',
       });
     });
+    it('notifies the failure message of a PFB manifest import', async () => {
+      // Arrange: a manifest import is one job; its message names the failed step and the PFB's position
+      asyncImportJobStore.set([
+        { targetWorkspace: { namespace: 'test-workspaces', name: 'google-workspace' }, jobId: 'manifest-job-1' },
+      ]);
+      const failure = 'Unable to download PFB 2 of 3: HTTP 403';
+
+      const getImportJobStatus: MockedFn<WorkspaceContract['getImportJobStatus']> = jest.fn();
+      getImportJobStatus.mockResolvedValue({ status: 'Error', message: failure });
+      asMockedFn(Workspaces).mockReturnValue(
+        partial<WorkspacesAjaxContract>({
+          workspace: (_namespace, _name) => partial<WorkspaceContract>({ getImportJobStatus }),
+        })
+      );
+
+      // Act
+      render(h(ImportStatus, {}));
+      await act(async () => {
+        jest.advanceTimersByTime(60000);
+      });
+
+      // Assert
+      expect(getImportJobStatus).toHaveBeenCalledWith('manifest-job-1');
+      expect(notify).toHaveBeenCalledWith('error', 'Error importing data.', { message: failure });
+    });
     it('notifies success when import completes', async () => {
       // Arrange
       asyncImportJobStore.set([
