@@ -4,8 +4,10 @@ import { CloudProvider } from 'src/workspaces/utils';
 import {
   anvilPfbImportRequests,
   biodataCatalystPfbImportRequests,
+  biodataCatalystPfbManifestImportRequest,
   gcpTdrSnapshotImportRequest,
   genericPfbImportRequest,
+  genericPfbManifestImportRequest,
   protectedGcpTdrSnapshotImportRequest,
 } from './__fixtures__/import-request-fixtures';
 import {
@@ -21,6 +23,10 @@ describe('cloud provider requirements', () => {
     it.each([
       {
         importRequest: genericPfbImportRequest,
+        expectedCloudPlatform: 'GCP',
+      },
+      {
+        importRequest: genericPfbManifestImportRequest,
         expectedCloudPlatform: 'GCP',
       },
       {
@@ -46,12 +52,14 @@ describe('security monitoring requirements', () => {
     ...anvilPfbImportRequests,
     // BioData Catalyst
     ...biodataCatalystPfbImportRequests,
+    biodataCatalystPfbManifestImportRequest,
     // Protected TDR snapshots
     protectedGcpTdrSnapshotImportRequest,
   ];
 
   const importsExpectedToNotRequireSecurityMonitoring: ImportRequest[] = [
     genericPfbImportRequest,
+    genericPfbManifestImportRequest,
     { type: 'entities', url: new URL('https://example.com/file.json') },
     gcpTdrSnapshotImportRequest,
   ];
@@ -99,7 +107,7 @@ describe('access control requirements', () => {
       expect(hasAccessControl).toBe(undefined);
     });
 
-    it.each([genericPfbImportRequest, gcpTdrSnapshotImportRequest])(
+    it.each([genericPfbImportRequest, genericPfbManifestImportRequest, gcpTdrSnapshotImportRequest])(
       'returns false for data without access controls',
       (importRequest: ImportRequest) => {
         // Act
@@ -158,7 +166,7 @@ describe('access control requirements', () => {
       expect(willUpdateAccessControl).toBe(undefined);
     });
 
-    it.each([genericPfbImportRequest, gcpTdrSnapshotImportRequest])(
+    it.each([genericPfbImportRequest, genericPfbManifestImportRequest, gcpTdrSnapshotImportRequest])(
       'returns false for data without access controls',
       (importRequest: ImportRequest) => {
         // Act

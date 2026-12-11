@@ -10,7 +10,7 @@ export const getRequiredCloudPlatform = (importRequest: ImportRequest): CloudPro
     case 'tdr-snapshot-export':
       return importRequest.snapshot.cloudPlatform === 'gcp' ? 'GCP' : undefined;
     case 'pfb':
-      // restrict PFB imports to GCP unless the user has the right feature flag enabled
+    case 'pfbmanifest':
       return 'GCP';
     default:
       return undefined;
@@ -51,6 +51,7 @@ const snapshotRequiresSecurityMonitoring = (snapshot: Snapshot): boolean => {
 export const requiresSecurityMonitoring = (importRequest: ImportRequest): boolean => {
   switch (importRequest.type) {
     case 'pfb':
+    case 'pfbmanifest':
       return pfbRequiresSecurityMonitoring(importRequest.url);
     case 'tdr-snapshot-export':
       return snapshotRequiresSecurityMonitoring(importRequest.snapshot);
@@ -72,6 +73,7 @@ export const requiresSecurityMonitoring = (importRequest: ImportRequest): boolea
 export const sourceHasAccessControl = (importRequest: ImportRequest): boolean | undefined => {
   switch (importRequest.type) {
     case 'pfb':
+    case 'pfbmanifest':
       // PFBs may reference TDR snapshots with data access controls.
       // We can't know up front which snapshots (if any) a PFB references.
       // Currently, only PFBs from AnVIL are expected to reference snapshots.
@@ -101,6 +103,7 @@ export const importWillUpdateAccessControl = (
 ): boolean | undefined => {
   switch (importRequest.type) {
     case 'pfb':
+    case 'pfbmanifest':
       // PFBs may reference TDR snapshots with data access controls.
       // We can't know up front which snapshots (if any) a PFB references.
       // Currently, only PFBs from AnVIL are expected to reference snapshots.

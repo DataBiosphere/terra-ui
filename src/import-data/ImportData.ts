@@ -101,6 +101,9 @@ export const ImportData = (props: ImportDataProps): ReactNode => {
       case 'pfb':
         await importPFB(importRequest, workspace);
         break;
+      case 'pfbmanifest':
+        // TODO Next PR for import multiple PFB
+        throw new Error('Importing a PFB manifest is not available yet.');
       case 'bagit':
         await importBagit(importRequest, workspace);
         break;
