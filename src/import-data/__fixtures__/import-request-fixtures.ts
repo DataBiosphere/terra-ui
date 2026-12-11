@@ -64,6 +64,14 @@ export const anvilPfbImportRequests: PFBImportRequest[] = [
     type: 'pfb',
     url: new URL('https://s3.amazonaws.com/edu-ucsc-gi-platform-anvil-prod-storage-anvilprod.us-east-1/file.pfb'),
   },
+  {
+    type: 'pfb',
+    url: new URL('https://s3.amazonaws.com/edu-ucsc-gi-platform-anvil-prod-storage-anvilprod1.us-east-1/file.pfb'),
+  },
+  {
+    type: 'pfb',
+    url: new URL('https://s3.amazonaws.com/edu-ucsc-gi-platform-anvil-prod-storage-anvilprod2.us-east-1/file.pfb'),
+  },
   // AnVIL development
   { type: 'pfb', url: new URL('https://service.anvil.gi.ucsc.edu/file.pfb') },
 ];
