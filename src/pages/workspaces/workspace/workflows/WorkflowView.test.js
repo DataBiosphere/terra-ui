@@ -846,48 +846,51 @@ describe('Workflow View (GCP)', () => {
     );
   });
 
-  it('does show cost capping input', async () => {
-    // Arrange
-    const namespace = 'gatk';
-    const name = 'echo_to_file-configured';
+  // TODO(CTM-869): cost capping temporarily disabled. Remove .skip to restore: https://broadworkbench.atlassian.net/browse/CTM-869
+  describe.skip('cost capping', () => {
+    it('does show cost capping input', async () => {
+      // Arrange
+      const namespace = 'gatk';
+      const name = 'echo_to_file-configured';
 
-    mockDefaultAjax();
+      mockDefaultAjax();
 
-    // Act
-    await act(async () => {
-      render(h(WorkflowView, { name, namespace, queryParams: { selectionKey } }));
+      // Act
+      await act(async () => {
+        render(h(WorkflowView, { name, namespace, queryParams: { selectionKey } }));
+      });
+
+      // Assert
+      // check that workflow cost capping is shown
+      expect(screen.queryByText('Set cost threshold per workflow')).not.toBeNull();
     });
 
-    // Assert
-    // check that workflow cost capping is shown
-    expect(screen.queryByText('Set cost threshold per workflow')).not.toBeNull();
-  });
+    it('updates perWorkflowCostCap state on input change', async () => {
+      // Arrange
+      asMockedFn(isFeaturePreviewEnabled).mockReturnValue(true);
 
-  it('updates perWorkflowCostCap state on input change', async () => {
-    // Arrange
-    asMockedFn(isFeaturePreviewEnabled).mockReturnValue(true);
+      const user = userEvent.setup();
+      const namespace = 'gatk';
+      const name = 'echo_to_file-configured';
 
-    const user = userEvent.setup();
-    const namespace = 'gatk';
-    const name = 'echo_to_file-configured';
+      mockDefaultAjax();
 
-    mockDefaultAjax();
+      // Act
+      await act(async () => {
+        render(h(WorkflowView, { name, namespace, queryParams: { selectionKey } }));
+      });
 
-    // Act
-    await act(async () => {
-      render(h(WorkflowView, { name, namespace, queryParams: { selectionKey } }));
+      const costCapInput = screen.getByPlaceholderText('Example: 1.00');
+      expect(costCapInput).toBeInTheDocument();
+
+      // Assert initial state
+      expect(costCapInput).toHaveValue(null);
+
+      // Act
+      await user.type(costCapInput, '123.456');
+
+      // Assert updated state
+      expect(Number(costCapInput.value)).toBeCloseTo(123.456, 2);
     });
-
-    const costCapInput = screen.getByPlaceholderText('Example: 1.00');
-    expect(costCapInput).toBeInTheDocument();
-
-    // Assert initial state
-    expect(costCapInput).toHaveValue(null);
-
-    // Act
-    await user.type(costCapInput, '123.456');
-
-    // Assert updated state
-    expect(Number(costCapInput.value)).toBeCloseTo(123.456, 2);
   });
 });
