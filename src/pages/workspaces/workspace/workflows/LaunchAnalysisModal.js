@@ -37,7 +37,7 @@ const LaunchAnalysisModal = ({
   monitoringScript,
   monitoringImage,
   monitoringImageScript,
-  perWorkflowCostCap,
+  // perWorkflowCostCap, // TODO(CTM-869): re-add when cost capping is restored
   onSuccess,
 }) => {
   const [launching, setLaunching] = useState(undefined);
@@ -92,7 +92,8 @@ const LaunchAnalysisModal = ({
         monitoringScript: enableResourceMonitoring && monitoringScript ? monitoringScript : undefined,
         monitoringImage: enableResourceMonitoring && monitoringImage ? monitoringImage : undefined,
         monitoringImageScript: enableResourceMonitoring && monitoringImageScript ? monitoringImageScript : undefined,
-        perWorkflowCostCap: perWorkflowCostCap || undefined,
+        // TODO(CTM-869): cost capping temporarily disabled. Uncomment to restore: https://broadworkbench.atlassian.net/browse/CTM-869
+        // perWorkflowCostCap: perWorkflowCostCap || undefined,
         preserveSet,
         onProgress: (stage) => {
           setMessage({ createSet: 'Creating set...', launch: 'Launching analysis...', checkBucketAccess: 'Checking bucket access...' }[stage]);
@@ -183,6 +184,7 @@ const LaunchAnalysisModal = ({
       div({ style: { marginTop: '0.25rem' } }, [
         ul({ style: { paddingLeft: '1.5rem' } }, [
           li([`You are launching ${entityCount} workflow `, entityCount === 1 ? 'run' : 'runs', ' in this submission.']),
+          /* TODO(CTM-869): cost capping temporarily disabled. Uncomment to restore: https://broadworkbench.atlassian.net/browse/CTM-869
           perWorkflowCostCap !== ''
             ? li([
                 `You set a cost threshold of ${Utils.formatUSD(perWorkflowCostCap)} per workflow run`,
@@ -191,7 +193,7 @@ const LaunchAnalysisModal = ({
                 b(' approximate maximum'),
                 ' submission cost.',
               ])
-            : li(['You did not set a cost threshold.']),
+            : li(['You did not set a cost threshold.']), */
         ]),
       ]),
       h(IdContainer, [

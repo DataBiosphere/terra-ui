@@ -391,7 +391,9 @@ export const WorkflowView = _.flow(
         monitoringScript: resourceMonitoringEnabledPref ? resourceMonitoringPref?.script : '',
         monitoringImage: resourceMonitoringEnabledPref ? resourceMonitoringPref?.image : '',
         monitoringImageScript: resourceMonitoringEnabledPref ? resourceMonitoringPref?.imageScript : '',
-        perWorkflowCostCap: workflowOptionsPref?.perWorkflowCostCap || '',
+        // TODO(CTM-869): cost capping temporarily disabled. Uncomment to restore: https://broadworkbench.atlassian.net/browse/CTM-869
+        // perWorkflowCostCap: workflowOptionsPref?.perWorkflowCostCap || '',
+        perWorkflowCostCap: '',
         includeOptionalInputs: true,
         filter: '',
         errors: { inputs: {}, outputs: {} },
@@ -638,7 +640,7 @@ export const WorkflowView = _.flow(
         monitoringScript,
         monitoringImage,
         monitoringImageScript,
-        perWorkflowCostCap,
+        // perWorkflowCostCap, // TODO(CTM-869)
       } = this.state;
 
       const updatedWfOptionsPref = {};
@@ -662,7 +664,8 @@ export const WorkflowView = _.flow(
           image: monitoringImage,
           imageScript: monitoringImageScript,
         };
-      if (perWorkflowCostCap) updatedWfOptionsPref.perWorkflowCostCap = perWorkflowCostCap;
+      // TODO(CTM-869): cost capping temporarily disabled. Uncomment to restore: https://broadworkbench.atlassian.net/browse/CTM-869
+      // if (perWorkflowCostCap) updatedWfOptionsPref.perWorkflowCostCap = perWorkflowCostCap;
 
       return updatedWfOptionsPref;
     }
@@ -798,7 +801,7 @@ export const WorkflowView = _.flow(
         monitoringScript,
         monitoringImage,
         monitoringImageScript,
-        perWorkflowCostCap,
+        // perWorkflowCostCap, // TODO(CTM-869)
         currentSnapRedacted,
         savedSnapRedacted,
         wdl,
@@ -1006,6 +1009,7 @@ export const WorkflowView = _.flow(
                   ]),
                 ]),
               ]),
+              /* TODO(CTM-869): cost capping temporarily disabled. Uncomment to restore: https://broadworkbench.atlassian.net/browse/CTM-869
               div(
                 {
                   style: {
@@ -1052,7 +1056,7 @@ export const WorkflowView = _.flow(
                     ' about how Terra implements cost thresholds',
                   ]),
                 ]
-              ),
+              ), */
               div({ style: { fontSize: 12, display: 'flex', alignItems: 'baseline', minWidth: 'max-content' } }, [
                 span({ style: { marginTop: '0.5rem', marginBottom: '0.5rem' } }, [
                   div([

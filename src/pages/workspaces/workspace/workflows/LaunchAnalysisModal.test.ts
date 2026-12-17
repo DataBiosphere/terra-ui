@@ -53,136 +53,139 @@ describe('Launch Analysis Modal', () => {
     );
   };
 
-  it('reports workflow cost threshold if set', async () => {
-    // Arrange
+  // TODO(CTM-869): cost capping temporarily disabled. Remove .skip to restore: https://broadworkbench.atlassian.net/browse/CTM-869
+  describe.skip('cost threshold', () => {
+    it('reports workflow cost threshold if set', async () => {
+      // Arrange
 
-    mockDefaultAjax();
-    asMockedFn(isFeaturePreviewEnabled).mockReturnValue(true);
+      mockDefaultAjax();
+      asMockedFn(isFeaturePreviewEnabled).mockReturnValue(true);
 
-    const namespace = 'test-namespace';
-    const name = 'test-workspace';
-    const googleProject = 'google-project-id';
-    const workspace = { workspace: { namespace, name, googleProject } };
-    const config = { rootEntityType: 'sample' };
-    const entitySelectionModel = {
-      preserveSet: true,
-      type: chooseRootType,
-      newSetName: 'sampleSet',
-      selectedEntities: [
-        {
-          sample1: {
-            entityType: 'samples',
-            name: 'sample1',
+      const namespace = 'test-namespace';
+      const name = 'test-workspace';
+      const googleProject = 'google-project-id';
+      const workspace = { workspace: { namespace, name, googleProject } };
+      const config = { rootEntityType: 'sample' };
+      const entitySelectionModel = {
+        preserveSet: true,
+        type: chooseRootType,
+        newSetName: 'sampleSet',
+        selectedEntities: [
+          {
+            sample1: {
+              entityType: 'samples',
+              name: 'sample1',
+            },
           },
-        },
-        {
-          sample2: {
-            entityType: 'samples',
-            name: 'sample2',
+          {
+            sample2: {
+              entityType: 'samples',
+              name: 'sample2',
+            },
           },
-        },
-      ],
-    };
+        ],
+      };
 
-    const perWorkflowCostCap = '10.00';
+      const perWorkflowCostCap = '10.00';
 
-    // Act
-    await act(async () => {
-      render(
-        h(LaunchAnalysisModal, {
-          workspace,
-          config,
-          entitySelectionModel,
-          perWorkflowCostCap,
-          useCallCache: true,
-          deleteIntermediateOutputFiles: false,
-          useReferenceDisks: false,
-          retryWithMoreMemory: false,
-          retryMemoryFactor: 1.5,
-          ignoreEmptyOutputs: false,
-          enableResourceMonitoring: false,
-          monitoringScript: '',
-          monitoringImage: '',
-          monitoringImageScript: '',
-          onDismiss: jest.fn(),
-          onSuccess: jest.fn(),
-          processSingle: false,
-        })
-      );
+      // Act
+      await act(async () => {
+        render(
+          h(LaunchAnalysisModal, {
+            workspace,
+            config,
+            entitySelectionModel,
+            perWorkflowCostCap,
+            useCallCache: true,
+            deleteIntermediateOutputFiles: false,
+            useReferenceDisks: false,
+            retryWithMoreMemory: false,
+            retryMemoryFactor: 1.5,
+            ignoreEmptyOutputs: false,
+            enableResourceMonitoring: false,
+            monitoringScript: '',
+            monitoringImage: '',
+            monitoringImageScript: '',
+            onDismiss: jest.fn(),
+            onSuccess: jest.fn(),
+            processSingle: false,
+          })
+        );
+      });
+
+      // Assert
+      expect(
+        screen.getByText('You are launching 2 workflow runs in this submission', { exact: false })
+      ).toBeInTheDocument();
+
+      expect(screen.getByText('x 2 workflow runs = $20.00', { exact: false })).toBeInTheDocument();
     });
 
-    // Assert
-    expect(
-      screen.getByText('You are launching 2 workflow runs in this submission', { exact: false })
-    ).toBeInTheDocument();
+    it('reports only number of submissions if no cost threshold set', async () => {
+      // Arrange
 
-    expect(screen.getByText('x 2 workflow runs = $20.00', { exact: false })).toBeInTheDocument();
-  });
+      mockDefaultAjax();
+      asMockedFn(isFeaturePreviewEnabled).mockReturnValue(true);
 
-  it('reports only number of submissions if no cost threshold set', async () => {
-    // Arrange
-
-    mockDefaultAjax();
-    asMockedFn(isFeaturePreviewEnabled).mockReturnValue(true);
-
-    const namespace = 'test-namespace';
-    const name = 'test-workspace';
-    const googleProject = 'google-project-id';
-    const workspace = { workspace: { namespace, name, googleProject } };
-    const config = { rootEntityType: 'sample' };
-    const entitySelectionModel = {
-      preserveSet: true,
-      type: chooseRootType,
-      newSetName: 'sampleSet',
-      selectedEntities: [
-        {
-          sample1: {
-            entityType: 'samples',
-            name: 'sample1',
+      const namespace = 'test-namespace';
+      const name = 'test-workspace';
+      const googleProject = 'google-project-id';
+      const workspace = { workspace: { namespace, name, googleProject } };
+      const config = { rootEntityType: 'sample' };
+      const entitySelectionModel = {
+        preserveSet: true,
+        type: chooseRootType,
+        newSetName: 'sampleSet',
+        selectedEntities: [
+          {
+            sample1: {
+              entityType: 'samples',
+              name: 'sample1',
+            },
           },
-        },
-        {
-          sample2: {
-            entityType: 'samples',
-            name: 'sample2',
+          {
+            sample2: {
+              entityType: 'samples',
+              name: 'sample2',
+            },
           },
-        },
-      ],
-    };
+        ],
+      };
 
-    const perWorkflowCostCap = '';
+      const perWorkflowCostCap = '';
 
-    // Act
-    await act(async () => {
-      render(
-        h(LaunchAnalysisModal, {
-          workspace,
-          config,
-          entitySelectionModel,
-          perWorkflowCostCap,
-          useCallCache: true,
-          deleteIntermediateOutputFiles: false,
-          useReferenceDisks: false,
-          retryWithMoreMemory: false,
-          retryMemoryFactor: 1.5,
-          ignoreEmptyOutputs: false,
-          enableResourceMonitoring: false,
-          monitoringScript: '',
-          monitoringImage: '',
-          monitoringImageScript: '',
-          onDismiss: jest.fn(),
-          onSuccess: jest.fn(),
-          processSingle: false,
-        })
-      );
+      // Act
+      await act(async () => {
+        render(
+          h(LaunchAnalysisModal, {
+            workspace,
+            config,
+            entitySelectionModel,
+            perWorkflowCostCap,
+            useCallCache: true,
+            deleteIntermediateOutputFiles: false,
+            useReferenceDisks: false,
+            retryWithMoreMemory: false,
+            retryMemoryFactor: 1.5,
+            ignoreEmptyOutputs: false,
+            enableResourceMonitoring: false,
+            monitoringScript: '',
+            monitoringImage: '',
+            monitoringImageScript: '',
+            onDismiss: jest.fn(),
+            onSuccess: jest.fn(),
+            processSingle: false,
+          })
+        );
+      });
+
+      // Assert
+      expect(
+        screen.getByText('You are launching 2 workflow runs in this submission', { exact: false })
+      ).toBeInTheDocument();
+
+      expect(screen.getByText('You did not set a cost threshold', { exact: false })).toBeInTheDocument();
     });
-
-    // Assert
-    expect(
-      screen.getByText('You are launching 2 workflow runs in this submission', { exact: false })
-    ).toBeInTheDocument();
-
-    expect(screen.getByText('You did not set a cost threshold', { exact: false })).toBeInTheDocument();
   });
 
   it('passes the deleteEntity parameter upon launch', async () => {
