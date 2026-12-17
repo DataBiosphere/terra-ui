@@ -32,12 +32,7 @@ export const leoAppProvider: LeoAppProvider = {
     if (cloudProvider === 'GCP') {
       return Apps(signal).app(cloudResource, appName).delete(!!deleteDisk);
     }
-    if (cloudProvider === 'AZURE' && !!workspaceId) {
-      return Apps(signal).deleteAppV2(appName, workspaceId);
-    }
-    throw new Error(
-      `Deleting apps is currently only supported for azure or google apps. Azure apps must have a workspace id. App: ${app.appName} workspaceId: ${workspaceId}`
-    );
+    throw new Error(`Deleting apps is supported only for google apps. App: ${appName} workspaceId: ${workspaceId}`);
   },
   pause: (app: AppBasics, options: AbortOption = {}): Promise<void> => {
     const { cloudResource, cloudProvider } = app.cloudContext;
@@ -57,12 +52,6 @@ export const leoAppProvider: LeoAppProvider = {
     if (cloudProvider === 'GCP') {
       return Apps(signal).app(cloudResource, app.appName).details();
     }
-    if (cloudProvider === 'AZURE' && !!workspaceId) {
-      return Apps(signal).getAppV2(app.appName, workspaceId);
-    }
-
-    throw new Error(
-      `Getting apps is currently only supported for azure or google apps. Azure apps must have a workspace id. App: ${app.appName} workspaceId: ${workspaceId}`
-    );
+    throw new Error(`Getting apps is supported only for google apps. App: ${app.appName} workspaceId: ${workspaceId}`);
   },
 };

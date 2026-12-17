@@ -3,7 +3,7 @@ import { Apps } from 'src/libs/ajax/leonardo/Apps';
 import { ListAppItem } from 'src/libs/ajax/leonardo/models/app-models';
 import { withErrorIgnoring, withErrorReporting } from 'src/libs/error';
 import { InitializedWorkspaceWrapper as Workspace } from 'src/workspaces/common/state/useWorkspace';
-import { isAzureWorkspace, isGoogleWorkspace } from 'src/workspaces/utils';
+import { isGoogleWorkspace } from 'src/workspaces/utils';
 
 export interface AppDetails {
   apps?: ListAppItem[];
@@ -28,21 +28,16 @@ export const useAppPolling = (name: string, namespace: string, workspace?: Works
   };
   const loadApps = async (maybeStale?: boolean): Promise<void> => {
     try {
-      const newGoogleApps =
+      const newApps =
         workspace?.workspaceInitialized && isGoogleWorkspace(workspace)
           ? await Apps(signal).list(workspace.workspace.googleProject, {
               role: 'creator',
               saturnWorkspaceName: workspace.workspace.name,
             })
           : [];
-      const newAzureApps =
-        workspace?.workspaceInitialized && isAzureWorkspace(workspace)
-          ? await Apps(signal).listAppsV2(workspace.workspace.workspaceId)
-          : [];
-      const combinedNewApps = [...newGoogleApps, ...newAzureApps];
 
-      setApps(combinedNewApps);
-      Object.values(combinedNewApps).forEach((app) => {
+      setApps(newApps);
+      Object.values(newApps).forEach((app) => {
         reschedule(maybeStale || (app && ['PROVISIONING', 'PREDELETING'].includes(app.status)) ? 10000 : 120000);
       });
       setLastRefresh(new Date());

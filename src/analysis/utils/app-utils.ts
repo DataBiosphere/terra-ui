@@ -1,10 +1,8 @@
 import _ from 'lodash/fp';
-import { allAppTypes, AppToolLabel, appToolLabels, isAppToolLabel, ToolLabel } from 'src/analysis/utils/tool-utils';
+import { allAppTypes, AppToolLabel, isAppToolLabel, ToolLabel } from 'src/analysis/utils/tool-utils';
 import { App, DisplayAppStatus, LeoAppStatus } from 'src/libs/ajax/leonardo/models/app-models';
 import { PersistentDisk } from 'src/libs/ajax/leonardo/providers/LeoDiskProvider';
-import { getTerraUser } from 'src/libs/state';
 import * as Utils from 'src/libs/utils';
-import { CloudProvider, cloudProviderTypes, WorkspaceInfo } from 'src/workspaces/utils';
 import { v4 as uuid } from 'uuid';
 
 const getCurrentAppExcludingStatuses = (
@@ -18,21 +16,6 @@ const getCurrentAppExcludingStatuses = (
     _.sortBy('auditInfo.createdDate'),
     _.last
   )(apps);
-
-export const doesWorkspaceSupportCromwellAppForUser = (
-  workspaceInfo: WorkspaceInfo,
-  cloudProvider: CloudProvider,
-  toolLabel: ToolLabel
-): boolean => {
-  // note: for all environments, we want to show Cromwell app modal (both Settings and Open buttons) only for workspace creators
-  return Utils.cond(
-    [
-      toolLabel === appToolLabels.CROMWELL && cloudProvider === cloudProviderTypes.AZURE,
-      () => workspaceInfo.createdBy === getTerraUser()?.email,
-    ],
-    [Utils.DEFAULT, () => true]
-  );
-};
 
 export const getCurrentApp = (appType: ToolLabel, apps: App[] | undefined): App | undefined =>
   isAppToolLabel(appType) ? getCurrentAppExcludingStatuses(appType, ['DELETING'], apps) : undefined;

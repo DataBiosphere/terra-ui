@@ -10,7 +10,6 @@ import { WorkspaceMenu } from 'src/workspaces/common/WorkspaceMenu';
 import { WorkspaceAttributeNotice } from 'src/workspaces/container/WorkspaceAttributeNotice';
 import {
   getCloudProviderFromWorkspace,
-  isAzureWorkspace,
   isGoogleWorkspace,
   isOwner,
   isProtectedWorkspace,
@@ -134,9 +133,6 @@ const getTabs = (
         },
       },
     ];
-  }
-  if (!!workspace && isAzureWorkspace(workspace)) {
-    return [...commonTabs, { name: 'workflows', link: 'workspace-workflows-app' }];
   }
   return commonTabs;
 };

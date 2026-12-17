@@ -93,8 +93,9 @@ export interface CreateAppV1Request {
   diskName: string;
   diskSize: number;
   diskType: string; // TODO: disk types IA-4095
-  appType: AppToolLabel;
-  // Once CromwellModal and GalaxyModal have tests, this should really use `GoogleWorkspaceInfo`
+  // Leonardo accepts only GALAXY for GCP app creation.
+  appType: 'GALAXY';
+  // Once GalaxyModal has tests, this should really use `GoogleWorkspaceInfo`
   namespace: string;
   bucketName: string;
   workspaceName: string;
