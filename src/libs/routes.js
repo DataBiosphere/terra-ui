@@ -4,6 +4,8 @@ import * as Analysis from 'src/analysis/Analyses';
 import * as AnalysisLauncher from 'src/analysis/AnalysisLauncher';
 import * as AppLauncher from 'src/analysis/AppLauncher';
 import * as SignOutPage from 'src/auth/signout/SignOutPage';
+import * as BroadOnManifold from 'src/broad-on-manifold/BroadOnManifoldPage';
+import * as ChoosingAPlatform from 'src/broad-on-manifold/ChoosingAPlatformPage';
 import * as ImportDataPage from 'src/import-data/ImportDataPage';
 import { routeHandlersStore } from 'src/libs/state';
 import * as Projects from 'src/pages/billing/BillingListPage';
@@ -37,7 +39,6 @@ import * as WorkflowView from 'src/pages/workspaces/workspace/workflows/Workflow
 import * as Dashboard from 'src/pages/workspaces/WorkspaceDashboard';
 import * as PrivacyPolicy from 'src/registration/privacy-policy/PrivacyPolicy';
 import * as TermsOfService from 'src/registration/terms-of-service/TermsOfServicePage';
-import * as WorkflowsApp from 'src/workflows-app/routes';
 import * as Data from 'src/workspace-data/Data';
 
 /*
@@ -79,12 +80,13 @@ const routes = _.flatten([
   UploadData.navPaths,
   FeaturePreviews.navPaths,
   WorkspaceFiles.navPaths,
-  WorkflowsApp.navPaths,
   SignOutPage.navPaths,
   Support.navPaths,
   WorkflowsLibrary.navPaths,
   WorkflowWdl.navPaths,
   ScientificServices.navPaths,
+  BroadOnManifold.navPaths,
+  ChoosingAPlatform.navPaths,
   NotFound.navPaths, // must be last
 ]);
 

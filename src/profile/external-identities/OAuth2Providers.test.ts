@@ -1,7 +1,7 @@
 import { oauth2Provider, OAuth2ProviderKey } from 'src/profile/external-identities/OAuth2Providers';
 
 describe('OAuth2Provider', () => {
-  it.each(['github', 'ras', 'fence', 'dcf-fence', 'kids-first', 'sage'] as Array<OAuth2ProviderKey>)(
+  it.each(['github', 'ras', 'fence', 'dcf-fence', 'sage'] as Array<OAuth2ProviderKey>)(
     'should return the correct provider for %s',
     (providerKey) => {
       const provider = oauth2Provider(providerKey);
@@ -12,7 +12,6 @@ describe('OAuth2Provider', () => {
     { key: 'ras', expectedToolTip: true },
     { key: 'fence', expectedToolTip: true },
     { key: 'dcf-fence', expectedToolTip: true },
-    { key: 'kids-first', expectedToolTip: true },
     { key: 'github', expectedToolTip: false },
     { key: 'sage', expectedToolTip: true },
   ] as Array<{ key: OAuth2ProviderKey; expectedToolTip: boolean }>)(

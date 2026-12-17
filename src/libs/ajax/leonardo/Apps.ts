@@ -2,7 +2,6 @@ import { jsonBody } from '@terra-ui-packages/data-client-core';
 import { LeoResourceLabels } from '@terra-ui-packages/leonardo-data-client';
 import _ from 'lodash/fp';
 import * as qs from 'qs';
-import { AppAccessScope, AppToolLabel } from 'src/analysis/utils/tool-utils';
 import { authOpts } from 'src/auth/auth-session';
 import { fetchLeo } from 'src/libs/ajax/ajax-common';
 import { appIdentifier } from 'src/libs/ajax/fetch/fetch-core';
@@ -80,42 +79,6 @@ export const Apps = (signal?: AbortSignal) => ({
         return res.json();
       },
     };
-  },
-  listAppsV2: async (workspaceId: string, labels: LeoResourceLabels = {}): Promise<ListAppItem[]> => {
-    const res = await fetchLeo(
-      `api/apps/v2/${workspaceId}?${qs.stringify(labels)}`,
-      _.mergeAll([authOpts(), appIdentifier, { signal }])
-    );
-    return res.json();
-  },
-  createAppV2: (
-    appName: string,
-    workspaceId: string,
-    appType: AppToolLabel,
-    accessScope: AppAccessScope
-  ): Promise<void> => {
-    const body = {
-      appType,
-      accessScope,
-    };
-    const res = fetchLeo(
-      `api/apps/v2/${workspaceId}/${appName}`,
-      _.mergeAll([authOpts(), jsonBody(body), { signal, method: 'POST' }])
-    );
-    return res;
-  },
-  deleteAppV2: (appName: string, workspaceId: string): Promise<void> => {
-    return fetchLeo(
-      `api/apps/v2/${workspaceId}/${appName}`,
-      _.mergeAll([authOpts(), appIdentifier, { signal, method: 'DELETE' }])
-    );
-  },
-  getAppV2: async (appName: string, workspaceId: string): Promise<GetAppItem> => {
-    const res = await fetchLeo(
-      `api/apps/v2/${workspaceId}/${appName}`,
-      _.mergeAll([authOpts(), appIdentifier, { signal, method: 'GET' }])
-    );
-    return res.json();
   },
 });
 
