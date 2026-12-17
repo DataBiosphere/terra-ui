@@ -7,7 +7,7 @@ import { AppBasics, leoAppProvider } from './LeoAppProvider';
 jest.mock('src/libs/ajax/leonardo/Apps');
 
 type AppNeeds = Pick<AppAjaxContract, 'delete' | 'pause' | 'details'>;
-type AppsNeeds = Pick<AppsAjaxContract, 'app' | 'listWithoutProject' | 'deleteAppV2' | 'getAppV2'>;
+type AppsNeeds = Pick<AppsAjaxContract, 'app' | 'listWithoutProject'>;
 
 interface AjaxMockNeeds {
   Apps: AppsNeeds;
@@ -29,8 +29,6 @@ const mockAjaxNeeds = (): AjaxMockNeeds => {
   const partialApps: AppsNeeds = {
     app: jest.fn(() => partial<AppAjaxContract>(partialApp)),
     listWithoutProject: jest.fn(),
-    deleteAppV2: jest.fn(),
-    getAppV2: jest.fn(),
   };
 
   asMockedFn(Apps).mockReturnValue(partial<AppsAjaxContract>(partialApps));
@@ -159,10 +157,8 @@ describe('leoAppProvider', () => {
       expect(Apps).toBeCalledTimes(0);
     });
 
-    it('handles delete app call', async () => {
+    it('does not support delete app call', async () => {
       // Arrange
-      const ajaxMock = mockAjaxNeeds();
-      const abort = new window.AbortController();
       const app: AppBasics = {
         appName: 'myAppName',
         cloudContext: {
@@ -170,27 +166,6 @@ describe('leoAppProvider', () => {
           cloudResource: 'myAzureResource',
         },
         workspaceId: defaultAzureWorkspace.workspace.workspaceId,
-      };
-
-      // Act
-      void (await leoAppProvider.delete(app, { signal: abort.signal }));
-
-      // Assert;
-      expect(Apps).toBeCalledTimes(1);
-      expect(Apps).toBeCalledWith(abort.signal);
-      expect(ajaxMock.Apps.deleteAppV2).toBeCalledTimes(1);
-      expect(ajaxMock.Apps.deleteAppV2).toBeCalledWith(app.appName, app.workspaceId);
-    });
-
-    it('handles delete app error with no workspace', async () => {
-      // Arrange
-      const app: AppBasics = {
-        appName: 'myAppName',
-        cloudContext: {
-          cloudProvider: 'AZURE',
-          cloudResource: 'myAzureResource',
-        },
-        workspaceId: null,
       };
 
       // Act (called from assert because expecting throw
@@ -201,16 +176,14 @@ describe('leoAppProvider', () => {
       // Assert;
       await expect(shouldThrow()).rejects.toEqual(
         new Error(
-          `Deleting apps is currently only supported for azure or google apps. Azure apps must have a workspace id. App: ${app.appName} workspaceId: null`
+          `Deleting apps is supported only for google apps. App: ${app.appName} workspaceId: ${app.workspaceId}`
         )
       );
       expect(Apps).toBeCalledTimes(0);
     });
 
-    it('handles get app call', async () => {
+    it('does not support get app call', async () => {
       // Arrange
-      const ajaxMock = mockAjaxNeeds();
-      const abort = new window.AbortController();
       const app: AppBasics = {
         appName: 'myAppName',
         cloudContext: {
@@ -220,27 +193,6 @@ describe('leoAppProvider', () => {
         workspaceId: defaultAzureWorkspace.workspace.workspaceId,
       };
 
-      // Act
-      void (await leoAppProvider.get(app, { signal: abort.signal }));
-
-      // Assert;
-      expect(Apps).toBeCalledTimes(1);
-      expect(Apps).toBeCalledWith(abort.signal);
-      expect(ajaxMock.Apps.getAppV2).toBeCalledTimes(1);
-      expect(ajaxMock.Apps.getAppV2).toBeCalledWith(app.appName, app.workspaceId);
-    });
-
-    it('handles get app error with no workspace', async () => {
-      // Arrange
-      const app: AppBasics = {
-        appName: 'myAppName',
-        cloudContext: {
-          cloudProvider: 'AZURE',
-          cloudResource: 'myAzureResource',
-        },
-        workspaceId: null,
-      };
-
       // Act (called from assert because expecting throw
       const shouldThrow = async () => {
         await leoAppProvider.get(app);
@@ -248,9 +200,7 @@ describe('leoAppProvider', () => {
 
       // Assert;
       await expect(shouldThrow()).rejects.toEqual(
-        new Error(
-          `Getting apps is currently only supported for azure or google apps. Azure apps must have a workspace id. App: ${app.appName} workspaceId: null`
-        )
+        new Error(`Getting apps is supported only for google apps. App: ${app.appName} workspaceId: ${app.workspaceId}`)
       );
       expect(Apps).toBeCalledTimes(0);
     });

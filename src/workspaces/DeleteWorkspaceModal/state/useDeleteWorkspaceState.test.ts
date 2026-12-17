@@ -103,17 +103,8 @@ describe('useDeleteWorkspaceState', () => {
     expect(storageCostEstimateV2).toHaveBeenCalledTimes(1);
   });
 
-  it('can initialize state for an azure workspace', async () => {
+  it('can initialize state for an azure workspace without listing apps', async () => {
     // Arrange
-    const listAppsV2: AppsAjaxContract['listAppsV2'] = jest.fn();
-    asMockedFn(listAppsV2).mockResolvedValue([
-      generateTestApp({
-        appName: 'example',
-        status: 'PROVISIONING',
-      }),
-    ]);
-    asMockedFn(Apps).mockReturnValue(partial<AppsAjaxContract>({ listAppsV2 }));
-
     asMockedFn(Workspaces).mockReturnValue(
       partial<WorkspacesAjaxContract>({
         workspace: () =>
@@ -134,11 +125,10 @@ describe('useDeleteWorkspaceState', () => {
     );
 
     // Assert
-    expect(result.current.hasApps()).toBe(true);
+    expect(result.current.hasApps()).toBe(false);
     expect(result.current.hasRuntimes()).toBe(false);
-    expect(result.current.isDeleteDisabledFromResources).toBe(true);
-    expect(listAppsV2).toHaveBeenCalledTimes(1);
-    expect(listAppsV2).toHaveBeenCalledWith(azureWorkspace.workspace.workspaceId);
+    expect(result.current.isDeleteDisabledFromResources).toBe(false);
+    expect(Apps).not.toHaveBeenCalled();
   });
 
   it('can delete an azure workspace', async () => {
@@ -153,12 +143,6 @@ describe('useDeleteWorkspaceState', () => {
             getAcl: async () => ({ acl: { 'example1@example.com': partial<RawAccessEntry>({}) } }),
           }),
         workspaceV2: () => partial<WorkspaceV2Contract>({ delete: mockDelete }),
-      })
-    );
-
-    asMockedFn(Apps).mockReturnValue(
-      partial<AppsAjaxContract>({
-        listAppsV2: async () => [],
       })
     );
 

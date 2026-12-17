@@ -56,7 +56,7 @@ export const useDeleteWorkspaceState = (hookArgs: DeleteWorkspaceHookArgs): Dele
           role: 'creator',
           saturnWorkspaceName: workspaceInfo.name,
         })
-      : await Apps(signal).listAppsV2(workspaceInfo.workspaceId);
+      : [];
 
     // only v2 runtimes supported right now for azure
     const currentRuntimesList = isAzureWorkspace(workspace)

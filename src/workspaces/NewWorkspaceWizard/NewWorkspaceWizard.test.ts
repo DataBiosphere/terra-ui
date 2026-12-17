@@ -7,7 +7,6 @@ import { BillingProject } from 'src/billing-core/models';
 import { Billing, BillingContract } from 'src/libs/ajax/billing/Billing';
 import { FirecloudBucket, FirecloudBucketAjaxContract } from 'src/libs/ajax/firecloud/FirecloudBucket';
 import { CurrentUserGroupMembership, GroupContract, Groups, GroupsContract } from 'src/libs/ajax/Groups';
-import { Apps, AppsAjaxContract } from 'src/libs/ajax/leonardo/Apps';
 import { Metrics, MetricsContract } from 'src/libs/ajax/Metrics';
 import {
   WorkspaceContract,
@@ -31,9 +30,7 @@ import NewWorkspaceWizard from './NewWorkspaceWizard';
 jest.mock('src/libs/ajax/billing/Billing');
 jest.mock('src/libs/ajax/firecloud/FirecloudBucket');
 jest.mock('src/libs/ajax/Groups');
-jest.mock('src/libs/ajax/leonardo/Apps');
 jest.mock('src/libs/ajax/Metrics');
-jest.mock('src/libs/ajax/WorkspaceDataService');
 jest.mock('src/libs/ajax/workspaces/Workspaces');
 
 type NavExports = typeof import('src/libs/nav');
@@ -57,7 +54,6 @@ interface SetupResult {
   cloneWorkspace: jest.MockedFunction<WorkspaceV2Contract['clone']>;
   createWorkspace: jest.MockedFunction<WorkspacesAjaxContract['create']>;
   getWorkspaceDetails: jest.MockedFunction<WorkspaceContract['details']>;
-  listApps: jest.MockedFunction<AppsAjaxContract['listAppsV2']>;
 }
 
 const setup = (opts: SetupOptions = {}): SetupResult => {
@@ -83,10 +79,7 @@ const setup = (opts: SetupOptions = {}): SetupResult => {
     })
   );
   const captureEvent: jest.MockedFunction<MetricsContract['captureEvent']> = jest.fn();
-  const listApps: jest.MockedFunction<AppsAjaxContract['listAppsV2']> = jest.fn();
-  listApps.mockResolvedValue([]);
 
-  asMockedFn(Apps).mockReturnValue(partial<AppsAjaxContract>({ listAppsV2: listApps }));
   asMockedFn(Billing).mockReturnValue(partial<BillingContract>({ listProjects: listBillingProjects }));
   asMockedFn(FirecloudBucket).mockReturnValue(
     partial<FirecloudBucketAjaxContract>({
@@ -133,7 +126,6 @@ const setup = (opts: SetupOptions = {}): SetupResult => {
     createWorkspace,
     getWorkspaceDetails,
     captureEvent,
-    listApps,
   };
 };
 
