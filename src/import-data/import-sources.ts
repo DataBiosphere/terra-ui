@@ -14,9 +14,35 @@ export const anvilSources: UrlSource[] = [
 ];
 
 export const biodatacatalystSources: UrlSource[] = [
+  // Prod
   { type: 'http', host: 'gen3.biodatacatalyst.nhlbi.nih.gov' },
   { type: 's3', bucket: 'gen3-biodatacatalyst-nhlbi-nih-gov-pfb-export' },
+  { type: 's3', bucket: 'nih-nhlbi-biodata-catalyst-tutorial-genome-data' }, // tutorial
+  { type: 's3', bucket: 'cdis-presigned-url-test' }, // tutorial
+  // Staging
+  { type: 'http', host: 'staging.gen3.biodatacatalyst.nhlbi.nih.gov' },
+  { type: 's3', bucket: 'staging-gen3-biodatacatalyst-nhlbi-nih-gov-pfb-exp' },
+  // Legacy
   { type: 's3', bucket: 'gen3-theanvil-io-pfb-export' },
+  // Test
+  { type: 's3', bucket: 'bdc-indexing-manifests' },
+];
+
+export const hcaSources: UrlSource[] = [
+  // Prod
+  { type: 's3', bucket: 'edu-ucsc-gi-platform-hca-prod-storage-prod.us-east-1' },
+];
+
+export const nciSources: UrlSource[] = [
+  // Prod
+  { type: 's3', bucket: 'pdc-pfb-files' },
+];
+
+export const nhlbiSources: UrlSource[] = [
+  // Prod
+  { type: 's3', bucket: 'pic-sure-auth-prod-data-export' },
+  // Dev
+  { type: 's3', bucket: 'pic-sure-auth-dev-data-export' },
 ];
 
 /**
@@ -32,7 +58,9 @@ export const urlMatchesSource = (url: URL, source: UrlSource): boolean => {
       // S3 supports multiple URL formats
       // https://docs.aws.amazon.com/AmazonS3/latest/userguide/VirtualHosting.html
       return (
+        // ends with s3.amazon
         url.hostname === `${source.bucket}.s3.amazonaws.com` ||
+        // begins with s3.amazon
         (url.hostname === 's3.amazonaws.com' && url.pathname.startsWith(`/${source.bucket}/`))
       );
 
