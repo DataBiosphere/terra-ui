@@ -75,8 +75,12 @@ export const urlMatchesSource = (url: URL, source: UrlSource): boolean => {
     case 's3':
       // S3 supports multiple URL formats
       // https://docs.aws.amazon.com/AmazonS3/latest/userguide/VirtualHosting.html
-      if (source.allow_partial_match === true) {
-        return ['s3.amazonaws.com', source.bucket].every((word) => url.toString().includes(word));
+      if (source.allow_partial_match) {
+        // bucket name could be in hostname or pathname
+        return (
+          url.hostname.includes('s3.amazonaws.com') &&
+          (url.hostname.includes(source.bucket) || url.pathname.includes(source.bucket))
+        );
       }
       return (
         // ends with s3.amazon
