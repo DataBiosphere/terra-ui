@@ -5,8 +5,10 @@ import { CloudProvider, WorkspaceWrapper } from 'src/workspaces/utils';
 import {
   anvilSources,
   biodatacatalystSources,
+  hcaSources,
   isAnvilImport,
-  isBiodatacatalystImport,
+  nciSources,
+  nhlbiSources,
   urlMatchesSource,
   UrlSource,
 } from './import-sources';
@@ -36,18 +38,16 @@ const sourcesRequiringSecurityMonitoring: UrlSource[] = [
   // This must be kept in sync with the twds.data-import.sources configuration in terra-workspace-data-service.
   // https://github.com/DataBiosphere/terra-workspace-data-service/blob/main/service/src/main/resources/application.yml
   ...biodatacatalystSources,
+  ...hcaSources,
+  ...nciSources,
+  ...nhlbiSources,
 ];
 
 /**
  * Determine if a PFB file requires security monitoring.
  */
 const pfbRequiresSecurityMonitoring = (pfbUrl: URL): boolean => {
-  return sourcesRequiringSecurityMonitoring.some((urlsource) => {
-    if (urlsource.source === 'biodatacatalyst') {
-      return urlMatchesSource(pfbUrl, urlsource) || isBiodatacatalystImport;
-    }
-    return urlMatchesSource(pfbUrl, urlsource);
-  });
+  return sourcesRequiringSecurityMonitoring.some((source) => urlMatchesSource(pfbUrl, source));
 };
 
 /**
