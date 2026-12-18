@@ -28,6 +28,21 @@ export const biodatacatalystSources: UrlSource[] = [
   { type: 's3', bucket: 'bdc-indexing-manifests' },
 ];
 
+export const hcaSources: UrlSource[] = [
+  // Prod
+  { type: 's3', bucket: 'edu-ucsc-gi-platform-hca-prod-storage-prod.us-east-1' },
+];
+
+export const nciSources: UrlSource[] = [
+  // Prod
+  { type: 's3', bucket: 'pdc-pfb-files' },
+];
+
+export const nhlbiSources: UrlSource[] = [
+  // Prod
+  { type: 's3', bucket: 'pic-sure-auth-prod-data-export' },
+];
+
 /**
  * Determine if a PFB file is considered protected data.
  */
@@ -41,7 +56,9 @@ export const urlMatchesSource = (url: URL, source: UrlSource): boolean => {
       // S3 supports multiple URL formats
       // https://docs.aws.amazon.com/AmazonS3/latest/userguide/VirtualHosting.html
       return (
+        // ends with s3.amazon
         url.hostname === `${source.bucket}.s3.amazonaws.com` ||
+        // begins with s3.amazon
         (url.hostname === 's3.amazonaws.com' && url.pathname.startsWith(`/${source.bucket}/`))
       );
 

@@ -2,7 +2,16 @@ import _ from 'lodash';
 import { Snapshot } from 'src/libs/ajax/DataRepo';
 import { CloudProvider, WorkspaceWrapper } from 'src/workspaces/utils';
 
-import { anvilSources, biodatacatalystSources, isAnvilImport, urlMatchesSource, UrlSource } from './import-sources';
+import {
+  anvilSources,
+  biodatacatalystSources,
+  hcaSources,
+  isAnvilImport,
+  nciSources,
+  nhlbiSources,
+  urlMatchesSource,
+  UrlSource,
+} from './import-sources';
 import { ImportRequest } from './import-types';
 
 export const getRequiredCloudPlatform = (importRequest: ImportRequest): CloudProvider | undefined => {
@@ -29,6 +38,9 @@ const sourcesRequiringSecurityMonitoring: UrlSource[] = [
   // This must be kept in sync with the twds.data-import.sources configuration in terra-workspace-data-service.
   // https://github.com/DataBiosphere/terra-workspace-data-service/blob/main/service/src/main/resources/application.yml
   ...biodatacatalystSources,
+  ...hcaSources,
+  ...nciSources,
+  ...nhlbiSources,
 ];
 
 /**
