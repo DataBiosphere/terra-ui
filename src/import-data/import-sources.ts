@@ -31,6 +31,8 @@ export const biodatacatalystSources: UrlSource[] = [
 export const hcaSources: UrlSource[] = [
   // Prod
   { type: 's3', bucket: 'edu-ucsc-gi-platform-hca-prod-storage-prod.us-east-1' },
+  // Dev
+  { type: 's3', bucket: 'edu-ucsc-gi-platform-anvil-dev-storage-anvildev.us-east-1' },
 ];
 
 export const nciSources: UrlSource[] = [
@@ -41,6 +43,8 @@ export const nciSources: UrlSource[] = [
 export const nhlbiSources: UrlSource[] = [
   // Prod
   { type: 's3', bucket: 'pic-sure-auth-prod-data-export' },
+  // Dev
+  { type: 's3', bucket: 'pic-sure-auth-dev-data-export' },
 ];
 
 /**
